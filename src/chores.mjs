@@ -31,5 +31,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), config = JSON.parse(fs.readFileSync(process.env.AUNTIE_CONFIG || path.join(root, 'config.json'), 'utf8'));
   budget.open(process.env.AUNTIE_DATA || path.join(root, 'data')); if (!config.box) { console.error('config.box is missing: the gateway address of your Box connector'); process.exit(2); }
   // Only counts are printed, so that names never end up in a log.
-  chores({ box: new Box(config.box), config, log: (m) => console.log(m) }).then((r) => console.log(JSON.stringify(r)), (e) => { console.error('chores failed:', e.name, e.status || ''); process.exit(1); });
+  const box = new Box(config.box); console.log(`Box through the Sprites connector: ${new URL(config.box).pathname.split('/').slice(1, 4).join('/')}`);
+  chores({ box, config, log: (m) => console.log(m) }).then((r) => console.log(JSON.stringify({ ...r, box: box.count })), (e) => { console.error('chores failed:', e.name, e.status || ''); process.exit(1); });
 }

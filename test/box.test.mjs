@@ -37,3 +37,7 @@ test('givers called Inbox or Ledger.csv, and two mugs from Bob', async () => {
 });
 test('a monstrous line is read quickly', () => { const t = Date.now(); gifts('a.txt', ' '.repeat(90000) + '\u2028x'); gifts('a.txt', 'a:' + ' '.repeat(90000) + '\u2028'); assert.ok(Date.now() - t < 200); });
 test('headings are not presents', () => assert.deepEqual(gifts('a.txt', '# My list: 2026\nBob: a mug.').map((g) => g.giver), ['Bob']));
+test('one run reads, downloads and uploads, and counts each step', async () => {
+  const { b, go } = setUp('Bob: a mug.', 'x.txt'), box = new Box('http://gateway/box', b.fetcher); await go(27, { box }); const n = (re) => b.calls.filter((c) => re.test(c)).length;
+  assert.deepEqual(box.count, { foldersRead: n(/^GET .*items$/), filesDownloaded: n(/^GET .*content$/), filesUploaded: n(/^POST upload/) }); assert.ok(Object.values(box.count).every((c) => c > 0));
+});
