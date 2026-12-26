@@ -1,0 +1,6 @@
+{ "writers": [ { "name": "oss-120b", "url": "https://api.groq.com/openai/v1/chat/completions", "model": "openai/gpt-oss-120b", "keyEnv": "GROQ_API_KEY", "perDay": 40, "perMinute": 5, "extra": { "reasoning_effort": "low" } },
+  { "name": "flash-lite", "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "model": "gemini-3.1-flash-lite", "keyEnv": "GEMINI_API_KEY", "perDay": 60, "perMinute": 8 },
+  { "name": "qwen-27b", "url": "https://api.groq.com/openai/v1/chat/completions", "model": "qwen/qwen3.8-27b", "keyEnv": "GROQ_API_KEY", "perDay": 60, "perMinute": 5, "extra": { "reasoning_effort": "none" } } ],
+  "checkers": [ { "name": "oss-20b", "url": "https://api.groq.com/openai/v1/chat/completions", "model": "openai/gpt-oss-20b", "keyEnv": "GROQ_API_KEY", "perDay": 80, "perMinute": 7, "temperature": 0, "extra": { "reasoning_effort": "medium" } },
+  { "name": "qwen-27b", "url": "https://api.groq.com/openai/v1/chat/completions", "model": "qwen/qwen3.8-27b", "keyEnv": "GROQ_API_KEY", "perDay": 60, "perMinute": 5, "temperature": 0, "extra": { "reasoning_effort": "none" } },
+  { "name": "flash-lite", "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "model": "gemini-3.1-flash-lite", "keyEnv": "GEMINI_API_KEY", "perDay": 60, "perMinute": 8, "temperature": 0 } ] }
