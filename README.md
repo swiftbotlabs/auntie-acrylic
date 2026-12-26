@@ -2,6 +2,10 @@
 
 Tell Auntie Acrylic about the worst present you got. She writes the thank-you note **without one lie in it**, and knits the present onto a horrible sweater.
 
+**[Try her](https://auntie-acrylic-b74ss.sprites.app)**, no sign-up: tap "Loose batteries from my brother". Or watch the [film, 53 seconds](https://youtu.be/19m3qS8n6CQ).
+
+[![A horrible sweater with a singing fish on it, and an honest thank-you note to Aunt Carol](public/card.jpg)](https://auntie-acrylic-b74ss.sprites.app)
+
 > Dear Brother,
 > Thank you for half a kilo of loose batteries in a sock.
 > I did not know what to say.
