@@ -67,6 +67,8 @@ On your own Sprites:
 3. Copy `deploy/settings.example.json` to `deploy/settings.json` and fill in the two connection ids.
 4. `SPRITES_TOKEN=... node deploy/deploy.mjs deploy/settings.json --public`
 
+She takes a few seconds to wake after a long quiet time. `node deploy/awake.mjs deploy/settings.json --apply` measures what being awake costs, and keeps her always on only if that fits the spend limits.
+
 The script sets the spend limits first and opens the page last, after checking that the front room can reach neither the internet nor Box.
 
 ## Credits

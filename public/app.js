@@ -94,5 +94,7 @@ $('save').onclick = async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'thank-you.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 async function counts() { try { shelf = await (await fetch('/api/shelf')).json(); const { notes = 0, lies = 0 } = shelf.totals; if (shelf.code) { $('code').href = shelf.code; $('code').hidden = false; } if (notes) $('counts').textContent = `${notes} ${notes === 1 ? 'note' : 'notes'} written, ${lies} lies pulled out`; } catch { /* the page works without it */ } }
+// Somebody who is still filling in the form should not find her asleep when they press the button.
+let poked = Date.now(); $('form').addEventListener('input', () => { if (Date.now() - poked > 20000) { poked = Date.now(); counts(); } }); $('form').addEventListener('focusin', () => { if (Date.now() - poked > 20000) { poked = Date.now(); counts(); } });
 wall(); title(); bulbs(true); if (!still) { let on = true; setInterval(() => { if (!document.hidden) bulbs((on = !on)); }, 700); }
 addEventListener('resize', title); counts();
