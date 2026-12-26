@@ -38,7 +38,7 @@ const SMALL = new Set('the a an is it its was were be been i you he she they we 
 export function touches(sentence, fact) { const f = new Set(words(fact).filter((w) => !SMALL.has(w)).map((w) => w.slice(0, 4))); return words(sentence).some((w) => !SMALL.has(w) && f.has(w.slice(0, 4))); }
 
 // "They made it" is about the giver. "They smell" is about the socks. Only plain giver's deeds are turned into "you".
-const DEED = /^(she|he|they)\s+(?:(?:even|also|really|just)\s+)?(?:(?:made|knitted|knit|crocheted|sewed|sewn|built|painted|drew|carved|wrote|baked|cooked|wrapped|brought|drove|flew|walked|cycled|travell?ed|carried|sent|posted|mailed|bought|chose|picked|found|gave|remembered|spent|saved|queued)\b|came (?=(?:all the|a long) way|over\b|round\b|to see|by (?:train|bus|car|bike|plane)))/i;
+const DEED = /^(she|he|they)\s+(?:(?:even|also|really|just)\s+)?(?:(?:made|knitted|knit|crocheted|sewed|sewn|built|painted|drew|carved|wrote|baked|cooked|wrapped|brought|drove|flew|walked|cycled|travell?ed|carried|sent|posted|mailed|bought|chose|picked|found|gave|remembered|spent|saved|queued|signed|engraved|framed|decorated|planted|grew|recorded|printed|typed|folded|stitched|embroidered|glued|ordered|filled|picked)\b|came (?=(?:all the|a long) way|over\b|round\b|to see|by (?:train|bus|car|bike|plane)))/i;
 export const deed = (fact) => DEED.test(fact);
 /** "She made it herself" becomes "You made it yourself." Anything that is not a giver's deed keeps the visitor's own words. */
 export const toYou = (fact) => (deed(fact) ? fact.replace(/^(?:she|he|they)\b/i, 'You').replace(/\b(?:herself|himself|themselves|themself)\b/gi, 'yourself') : fact);
@@ -82,5 +82,8 @@ export function stem(word) {
 export function newWords(sentence, ...known) { const has = new Set(known.flatMap(tokens).map(stem)); return [...new Set(tokens(sentence).filter((w) => !GRAMMAR.has(w) && !has.has(stem(w))))]; }
 /** "No" must stay "no": a sentence and its fact agree on whether something is denied. */
 export const flips = (sentence, fact) => NOT.test(sentence) !== NOT.test(fact);
+/** The writer may only appear in a sentence when the writer is in the fact: "You drove" must not become "I drove". */
+const ME = /\b(?:i|me|my|mine|myself|i(?:'|’)\w+)\b/i;
+export const intrudes = (sentence, fact) => ME.test(sentence) && !ME.test(fact);
 /** "the half a kilo" is no English. */
 export const tidy = (s) => s.replace(/\bthe (?=(?:half an?|an?|some|my|your|one of)\b)/gi, '').replace(/^\p{Ll}/u, (c) => c.toUpperCase());

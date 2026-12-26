@@ -13,13 +13,13 @@ export async function ask(provider, system, data, { maxTokens = 1400, timeoutMs 
 }
 const resting = new Map(); // a model that said "enough for now" is left alone for a while
 export const rested = () => resting.clear();
-/** Asks the providers in turn, without waiting long: when one is slow, the next one starts as well, and the first good answer wins. Skips `not`. */
+/** Asks the providers in turn, without waiting long: when one is slow, the next one starts as well, and the first good answer wins. Gives up after `within` ms. Skips `not`. */
 export async function first(providers, system, data, opts = {}) {
-  const now = Date.now(), able = providers.filter((p) => p.name !== opts.not), queue = [...able.filter((p) => !(resting.get(p.name) > now)), ...able.filter((p) => resting.get(p.name) > now)], stop = new AbortController(), signal = opts.signal ? AbortSignal.any([opts.signal, stop.signal]) : stop.signal, wait = opts.hedgeMs ?? 2500; let last;
+  const now = Date.now(), able = providers.filter((p) => p.name !== opts.not), queue = [...able.filter((p) => !(resting.get(p.name) > now)), ...able.filter((p) => resting.get(p.name) > now)], stop = new AbortController(), late = AbortSignal.timeout(opts.within ?? 8000), signal = AbortSignal.any([stop.signal, late, ...(opts.signal ? [opts.signal] : [])]), wait = opts.hedgeMs ?? 2000; let last;
   const running = new Set(); const start = () => { const p = queue.shift(); const t = ask(p, system, data, { ...opts, signal }).then((out) => ({ out, by: p.name }), (e) => { last = e; if (/answered (429|5\d\d)/.test(e.message)) resting.set(p.name, Date.now() + 600000); if (!stop.signal.aborted) opts.log?.(`${p.name}: ${e.message}`); return null; }).finally(() => running.delete(t)); running.add(t); };
   try {
     while (queue.length || running.size) {
-      if (opts.signal?.aborted) break; if (!running.size) start();
+      if (signal.aborted) break; if (!running.size) start();
       let timer; const got = await Promise.race([...running, ...(queue.length ? [new Promise((r) => { timer = setTimeout(r, wait, 'slow'); })] : [])]); clearTimeout(timer);
       if (got && got !== 'slow') return got; if (got === 'slow') start();
     }

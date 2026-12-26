@@ -1,5 +1,5 @@
 // The loop: draft, pull the lies out, check every sentence that is left, give up on the ones that cannot be proved.
-import { WRITER, CHECKER } from './prompts.mjs'; import { first } from './llm.mjs'; import { clean, facts, greeting, addresses, habit, flips, newWords, receipt, remarks, same, supported, tidy, touches, toYou } from './honest.mjs'; import { chartFor } from './sweater.mjs';
+import { WRITER, CHECKER } from './prompts.mjs'; import { Closed, first } from './llm.mjs'; import { clean, facts, greeting, addresses, habit, flips, intrudes, newWords, receipt, remarks, same, supported, tidy, touches, toYou } from './honest.mjs'; import { chartFor } from './sweater.mjs';
 const arr = (x, n) => (Array.isArray(x) ? x.slice(0, n) : []);
 
 /** Checks {text, fact} items: code first, then a second model that did not write them. */
@@ -8,11 +8,13 @@ export async function verify(items, all, { checkers, not, giver = '', ...opts })
   for (const it of arr(items, 14)) {
     const text = tidy(toYou(clean(it?.text, 200))), n = receipt(it, all); if (!text) continue;
     const fresh = n ? newWords(text, all[n - 1], all[0]) : [];
-    const why = !n ? 'no fact was given for it' : habit(text, all[n - 1], all[0]) || (n > 2 && !addresses(text, all[n - 1], giver) ? 'that was about the present, not about the giver' : '') || (fresh.length ? `nobody told her "${fresh.slice(0, 4).join(', ')}"` : '') || (flips(text, n === 1 ? all[0] : all[n - 1]) ? 'it turned a yes into a no, or a no into a yes' : '') || (touches(text, all[n - 1]) ? '' : 'it wandered off from what you told me');
+    const why = !n ? 'no fact was given for it' : habit(text, all[n - 1], all[0]) || (n > 2 && !addresses(text, all[n - 1], giver) ? 'that was about the present, not about the giver' : '') || (fresh.length ? `nobody told her "${fresh.slice(0, 4).join(', ')}"` : '') || (n > 2 && intrudes(text, all[n - 1]) ? 'that was not you' : '') || (flips(text, n === 1 ? all[0] : all[n - 1]) ? 'it turned a yes into a no, or a no into a yes' : '') || (touches(text, all[n - 1]) ? '' : 'it wandered off from what you told me');
     if (!why && same(text, all[n - 1])) kept.push({ ...it, text, fact: n }); else (why ? pulled : open).push({ ...it, text, fact: n, why });
   }
   if (!open.length) return { kept, pulled, by: null };
-  const { out, by } = await first(checkers, CHECKER, { pairs: open.map((o, i) => ({ n: i + 1, sentence: o.text, fact: o.fact === 1 ? all[0] : `${all[0]} ${toYou(all[o.fact - 1])}` })) }, { ...opts, not, maxTokens: 2200 });
+  let got; try { got = await first(checkers, CHECKER, { pairs: open.map((o, i) => ({ n: i + 1, sentence: o.text, fact: o.fact === 1 ? all[0] : `${all[0]} ${toYou(all[o.fact - 1])}` })) }, { ...opts, not, maxTokens: 2200, within: 6000 }); }
+  catch (e) { if (e instanceof Closed) return { kept, pulled, by: null, alone: true }; throw e; } // nobody free to check: only the visitor's own sentences may go out
+  const { out, by } = got;
   const verdict = new Map(arr(out.checks, 20).map((c) => [Number(c?.n), c]));
   open.forEach((o, i) => { const c = verdict.get(i + 1), extra = clean(c?.extra, 90); if (c && c.ok === true && !extra) kept.push(o); else pulled.push({ ...o, model: true, why: extra ? `nobody told her "${extra}"` : 'the checker was not convinced' }); });
   return { kept, pulled, by };

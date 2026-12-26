@@ -32,11 +32,11 @@ Then she goes back to sleep.
 | Who | Does what |
 | --- | --- |
 | First model | Writes sentences. Each one must name the fact it stands on. |
-| Code | **Every word that is not grammar must be one you used.** Praise, reasons, numbers and feelings you did not mention do not get through, whatever they are called. "No" stays "no". |
+| Code | **Every word that is not grammar must be one you used.** Praise, reasons, numbers and feelings you did not mention do not get through, whatever they are called. "No" stays "no", and "you drove" does not become "I drove". |
 | Second model | Did not write the note. Looks for your own words twisted: who did it, who laughed, when. No verdict counts as a no. |
-| Code | Has the last word. When a sentence falls, your own sentence takes its place. |
+| Code | Has the last word. When a sentence falls, or when no second model is free, your own sentence takes its place. |
 
-`node tools/lie_test.mjs` measures it with real models: 24 planted lies between 24 true sentences. On 26 December, with each of the three checkers we tried (gpt-oss-20b, Qwen 27B, Gemini Flash-Lite), 24 of 24 lies were caught, 19 by code and 5 by the model. Of the true sentences 16, 17 and 18 stayed: she would rather repeat your words than trust a paraphrase. It is a small test that we wrote ourselves, not a guarantee. The first version let a model judge praise, and on its first morning online it passed "Nobody else has one, making it a singular find". Nobody had said so. That is why code decides now.
+`node tools/lie_test.mjs` measures it with real models: 24 planted lies between 24 true sentences. On 26 December, with each of the three checkers we tried (gpt-oss-20b, Qwen 27B, Gemini Flash-Lite), 24 of 24 lies were caught, 22 by code and 2 by the model. (A fourth model let two through, so it may write but not check.) Of the true sentences 16, 17 and 18 stayed: she would rather repeat your words than trust a paraphrase. It is a small test that we wrote ourselves, not a guarantee. The first version let a model judge praise, and on its first morning online it passed "Nobody else has one, making it a singular find". Nobody had said so. That is why code decides now.
 
 She can only check a note against what you told her, not whether what you told her is so.
 

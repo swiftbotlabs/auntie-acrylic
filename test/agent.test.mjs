@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { knit } from '../src/agent.mjs'; import { facts, habit, toYou, greeting, remarks, same, clean, supported } from '../src/honest.mjs'; import { config, models, writes, trusting } from './fakes.mjs';
+import { rested } from '../src/llm.mjs'; import { knit } from '../src/agent.mjs'; import { facts, habit, toYou, intrudes, greeting, remarks, same, clean, supported } from '../src/honest.mjs'; import { config, models, writes, trusting } from './fakes.mjs';
 const fish = { giver: 'Aunt Carol', present: 'a singing plastic fish', truths: ['It made me laugh', 'She drove two hours to bring it'] };
 const run = async (input, m) => { const ev = []; const r = await knit(input, { ...config, fetcher: models(m), emit: (type, d) => ev.push({ type, ...d }) }); return { r, ev, note: r.note?.lines.map((l) => l.text) }; };
 
@@ -34,6 +34,7 @@ test('small rules', () => {
   assert.equal(toYou('She made it herself.'), 'You made it yourself.'); assert.equal(toYou('They came a long way to bring it.'), 'You came a long way to bring it.'); assert.equal(toYou('It sings.'), 'It sings.');
   assert.equal(greeting('my boss'), 'Boss'); assert.equal(greeting(''), 'you'); assert.equal(clean('a\u202Eb\u0000c\n d', 9), 'a b c d');
   assert.ok(same('You drove two hours!', 'She drove two hours.')); assert.equal(habit('I love it.', 'I love it.'), '');
+  assert.equal(toYou('He signed every page.'), 'You signed every page.'); assert.ok(intrudes('I drove two hours.', 'She drove two hours.')); assert.ok(!intrudes('I laughed.', 'It made me laugh.'));
   const r = remarks(['I love it', 'I love you', 'I love love', 'Lovely', 'so lovely']); assert.equal(new Set(r).size, 5);
 });
 
@@ -57,7 +58,7 @@ test('praise that nobody ticked never gets in, whatever words it uses', async ()
     const { note, r } = await run(batteries, { writer: writes([{ fact, fond: lie, plain: lie }]), judge: trusting }); assert.ok(!note.includes(lie), lie); assert.ok(r.caught.some((c) => c.text === lie), lie); }
 });
 test('what may stay: the same words in another order or tense', async () => {
-  for (const [truth, line] of [['It made me laugh', 'I laughed.'], ['It started singing at 3 am', 'It sang at 3 am.'], ['They came a long way to bring it', 'You came a long way and brought it.'], ['She drove two hours to bring it', 'You drove two hours to bring me the fish.']]) { const { note } = await run({ ...fish, truths: [truth] }, { writer: writes([{ fact: 3, fond: line, plain: line }]), judge: trusting }); assert.ok(note.includes(line), line); }
+  for (const [truth, line] of [['It made me laugh', 'I laughed.'], ['It started singing at 3 am', 'It sang at 3 am.'], ['They came a long way to bring it', 'You came a long way and brought it.'], ['She drove two hours to bring it', 'You drove two hours to bring the fish.']]) { const { note } = await run({ ...fish, truths: [truth] }, { writer: writes([{ fact: 3, fond: line, plain: line }]), judge: trusting }); assert.ok(note.includes(line), line); }
 });
 test('half a kilo is not "the half a kilo"', async () => {
   const b = { giver: 'Bo', present: 'half a kilo of loose batteries', truths: [] }, wrong = 'Thank you for the half a kilo of loose batteries.';
@@ -68,4 +69,8 @@ test('the giver is always "you", and good sentences are left alone', async () =>
   const same = (fact, fond, plain = fond) => ({ fact, fond, plain }); let { note } = await run(fish, { writer: writes([same(4, 'She drove two hours to bring it.')]), judge: trusting }); assert.ok(note.includes('You drove two hours to bring it.')); assert.ok(!note.some((l) => /\bshe\b/i.test(l)));
   ({ note } = await run({ ...fish, truths: ['The cat ran away from it'] }, { writer: writes([same(3, 'The cat ran away from it, the plastic fish.')]), judge: trusting })); assert.ok(note.includes('The cat ran away from it.'));
   ({ note } = await run({ ...fish, truths: ['ran out of batteries in one hour'] }, { writer: writes([same(3, 'It ran out of batteries in one hour.')]), judge: trusting })); assert.ok(note.includes('It ran out of batteries in one hour.'));
+});
+test('without a second model she still writes, but only what the visitor said', async () => {
+  const w = writes([{ fact: 1, fond: 'Thank you for the plastic fish that is singing.', plain: 'Thank you for a fish.' }, { fact: 3, fond: 'I laughed.', plain: 'It made me laugh.' }]);
+  for (const judge of [() => new Response('', { status: 429 }), () => 'rubbish']) { const { note, r } = await run(fish, { writer: w, judge }); rested(); assert.deepEqual(note, ['Thank you for the singing plastic fish.', 'It made me laugh.', 'You drove two hours to bring it.']); assert.equal(r.judge, null); }
 });

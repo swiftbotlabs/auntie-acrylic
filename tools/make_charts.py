@@ -55,10 +55,21 @@ def chart(ch):
     return ["".join("." if c is None else KEYS[nearest(c, keep)] for c in row) for row in cells]
 
 
-out = {}
+def things():
+    """Pictures of things and creatures. Symbols, flags, hearts and clocks make poor sweaters."""
+    keep, group, sub = set(), "", ""
+    for line in open("/usr/share/unicode/emoji/emoji-test.txt", encoding="utf8"):
+        if line.startswith("# group:"): group = line.split(":")[1].strip()
+        elif line.startswith("# subgroup:"): sub = line.split(":")[1].strip()
+        elif ";" in line and not line.startswith("#") and group not in ("Symbols", "Flags", "Component") and sub not in ("time", "heart", "emotion", "hand-symbol"):
+            keep.add(chr(int(line.split()[0], 16)))
+    return keep
+
+
+out, wanted = {}, things()
 for lo, hi in RANGES:
     for cp in range(lo, hi + 1):
-        if cp in SKIP or unicodedata.category(chr(cp)) not in ("So", "Cn"):
+        if cp in SKIP or chr(cp) not in wanted or unicodedata.category(chr(cp)) not in ("So", "Cn"):
             continue
         try:
             c = chart(chr(cp))

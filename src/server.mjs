@@ -4,7 +4,7 @@ import { knit } from './agent.mjs'; import { Closed } from './llm.mjs'; import *
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), env = process.env;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 const HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'cross-origin-opener-policy': 'same-origin' };
-export const LIMITS = { body: 2000, present: 140, giver: 40, truth: 90, truths: 4, perVisitorHour: 15, atOnce: 3, minute: 12, wholeNote: 25000 };
+export const LIMITS = { body: 2000, present: 140, giver: 40, truth: 90, truths: 4, perVisitorHour: 15, atOnce: 3, minute: 20, wholeNote: 25000 };
 
 /** Every file we are willing to serve is read once at the start. Nothing else on the disk can be asked for. */
 function shelf(site) {
