@@ -40,7 +40,7 @@ async function knitUp(d, id) {
   const p = K.plan({ ...d, yarn }), buf = K.paint(p, yarn); K.pompoms(p, yarn, buf);
   const off = document.createElement('canvas'); off.width = K.WIDTH; off.height = K.HEIGHT; off.getContext('2d').putImageData(new ImageData(buf, K.WIDTH, K.HEIGHT), 0, 0);
   const x = sw.getContext('2d'), t0 = performance.now(), T = still ? 1 : 2600; sw.setAttribute('aria-label', `A horrible sweater with ${d.label} on the front, wearing googly eyes.`);
-  await new Promise((done) => { const f = (t) => { if (id !== run) return done(); const q = Math.min(1, (t - t0) / T), y = K.HEIGHT * (1 - q); x.clearRect(0, 0, sw.width, sw.height); x.drawImage(off, 0, y, K.WIDTH, K.HEIGHT - y, 0, y, K.WIDTH, K.HEIGHT - y); if (q < 1) { needles(x, y, t); requestAnimationFrame(f); } else done(); }; requestAnimationFrame(f); });
+  await new Promise((done) => { const f = (t) => { if (id !== run) return done(); const q = Math.min(1, (t - t0) / T), y = Math.round(K.HEIGHT * (1 - q)); x.clearRect(0, 0, sw.width, sw.height); x.drawImage(off, 0, y, K.WIDTH, K.HEIGHT - y, 0, y, K.WIDTH, K.HEIGHT - y); if (q < 1) { needles(x, y, t); requestAnimationFrame(f); } else done(); }; requestAnimationFrame(f); });
   if (id !== run) return null; const loop = (t) => { if (id !== run) return; extras(p, t); if (!still) timer = requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   const names = { zigzag: 'zigzag', candy: 'candy cane', checks: 'check', dots: 'dots', argyle: 'argyle', hearts: 'hearts', trees: 'trees', stripes: 'stripes' }, [b, l, r] = p.patterns.map((n) => names[n]);
   $('care').textContent = `Front: ${b}. Left sleeve: ${l}. Right sleeve: ${r}. ${p.stitches.toLocaleString('en')} stitches in ${p.colours.slice(0, 3).join(', ')} and worse. Ugliness: ${p.ugliness} out of 100.`; return { p, off };
@@ -59,7 +59,7 @@ function honestly(d) {
 const text = (d) => `Dear ${d.dear},\n\n${d.lines.map((l) => l.text).join('\n')}\n\nEvery word of this is true.`;
 
 async function show(events, id, savedOn) {
-  $('saved').hidden = !savedOn; if (savedOn) $('saved').textContent = `Auntie has used up today's yarn, so this is a saved example from ${savedOn}, not your present. She starts again at midnight UTC.`;
+  $('saved').hidden = !savedOn; if (savedOn) $('saved').textContent = `Auntie could not write yours just now: today's free model quota is used up, or the models are down. This is a saved example from ${savedOn}, not your present.`;
   let art = null, papers = Promise.resolve(), note = null, off = null;
   for await (const e of events) {
     if (id !== run) return;
@@ -68,11 +68,11 @@ async function show(events, id, savedOn) {
   }
   await art; if (note && off) current = { ...current, note, off };
 }
-async function fallback(id) { const list = shelf.examples; if (!list.length) { $('result').hidden = true; $('error').textContent = 'Auntie has used up today\'s yarn. She starts again at midnight UTC.'; return; } const e = list[Math.floor(Math.random() * list.length)]; current = null; await show((async function* () { yield* e.events; })(), id, e.savedOn); }
+async function fallback(id) { const list = shelf.examples; if (!list.length) { $('result').hidden = true; $('error').textContent = 'Auntie cannot write just now. Try again later, or tomorrow.'; return; } const e = list[Math.floor(Math.random() * list.length)]; current = null; await show((async function* () { yield* e.events; })(), id, e.savedOn); }
 async function* stream(res) { const r = res.body.getReader(), d = new TextDecoder(); let s = ''; for (;;) { const { done, value } = await r.read(); s += d.decode(value || new Uint8Array(), { stream: !done }); let i; while ((i = s.indexOf('\n')) >= 0) { const l = s.slice(0, i); s = s.slice(i + 1); if (l) yield JSON.parse(l); } if (done) return; } }
 async function start(o) {
   const id = ++run; current = null; $('error').textContent = ''; $('go').disabled = true; $('go').textContent = 'Knitting'; for (const k of ['polite', 'note', 'saved']) $(k).hidden = true; $('care').textContent = ''; $('result').hidden = false; castOn(id); $('result').focus({ preventScroll: true }); $('result').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-  try { const res = await fetch('/api/knit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); if (res.status === 503) await fallback(id); else if (!res.ok) { const e = await res.json().catch(() => ({})); $('result').hidden = true; $('error').textContent = e.error || 'Dropped a stitch. Try again.'; } else await show(stream(res), id); }
+  try { const res = await fetch('/api/knit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); if (res.status === 503) { const e = await res.json().catch(() => ({})); if (e.error === 'busy') { $('result').hidden = true; $('error').textContent = 'She has her hands full. Try again in a minute.'; } else await fallback(id); } else if (!res.ok) { const e = await res.json().catch(() => ({})); $('result').hidden = true; $('error').textContent = e.error || 'Dropped a stitch. Try again.'; } else await show(stream(res), id); }
   catch { if (id === run) { $('result').hidden = true; $('error').textContent = 'The line went dead. Try again.'; } }
   if (id === run) { $('go').disabled = false; $('go').textContent = 'Knit it'; if ($('error').textContent) $('form').scrollIntoView({ block: 'center' }); counts(); }
 }
@@ -93,6 +93,6 @@ $('save').onclick = async () => {
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'thank-you.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
-async function counts() { try { shelf = await (await fetch('/api/shelf')).json(); const { notes = 0, lies = 0 } = shelf.totals; if (notes) $('counts').textContent = `${notes} ${notes === 1 ? 'note' : 'notes'} written, ${lies} lies pulled out`; } catch { /* the page works without it */ } }
+async function counts() { try { shelf = await (await fetch('/api/shelf')).json(); const { notes = 0, lies = 0 } = shelf.totals; if (shelf.code) { $('code').href = shelf.code; $('code').hidden = false; } if (notes) $('counts').textContent = `${notes} ${notes === 1 ? 'note' : 'notes'} written, ${lies} lies pulled out`; } catch { /* the page works without it */ } }
 wall(); title(); bulbs(true); if (!still) { let on = true; setInterval(() => { if (!document.hidden) bulbs((on = !on)); }, 700); }
 addEventListener('resize', title); counts();

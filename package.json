@@ -1,2 +1,2 @@
 { "name": "auntie-acrylic", "version": "1.0.0", "private": true, "type": "module", "license": "MIT", "description": "Honest thank-you notes for terrible presents, knitted onto a horrible sweater. A personal agent on a Fly.io Sprite.", "engines": { "node": ">=22" },
-  "scripts": { "start": "node src/server.mjs", "chores": "node src/chores.mjs", "test": "node --test test/*.test.mjs" } }
+  "scripts": { "start": "node src/server.mjs", "chores": "node src/chores.mjs", "test": "node --test --test-timeout=20000 test/*.test.mjs" } }

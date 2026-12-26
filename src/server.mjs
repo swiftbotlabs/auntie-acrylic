@@ -4,7 +4,7 @@ import { knit } from './agent.mjs'; import { Closed } from './llm.mjs'; import *
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), env = process.env;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 const HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'cross-origin-opener-policy': 'same-origin' };
-export const LIMITS = { body: 2000, present: 140, giver: 40, truth: 90, truths: 4, perVisitorHour: 8, atOnce: 3, minute: 12 };
+export const LIMITS = { body: 2000, present: 140, giver: 40, truth: 90, truths: 4, perVisitorHour: 8, atOnce: 3, minute: 12, wholeNote: 25000 };
 
 /** Every file we are willing to serve is read once at the start. Nothing else on the disk can be asked for. */
 function shelf() {
@@ -25,11 +25,11 @@ export function server({ config, examples = [], fetcher, log = () => {} }) {
   const files = shelf(); let busy = 0;
   const send = (res, code, type, body, extra = {}) => { res.writeHead(code, { ...HEADERS, 'content-type': type, 'content-length': Buffer.byteLength(body), 'cache-control': 'no-store', ...extra }); res.end(body); };
   const say = (res, code, text) => send(res, code, TYPES['.json'], JSON.stringify({ error: text }));
-  const s = http.createServer({ maxHeaderSize: 8192, requestTimeout: 10000, headersTimeout: 8000 }, async (req, res) => {
+  const s = http.createServer({ maxHeaderSize: 8192, requestTimeout: 10000, headersTimeout: 8000, connectionsCheckingInterval: 5000 }, async (req, res) => {
     try {
       const url = (req.url || '/').split('?')[0];
       if (req.method === 'GET' || req.method === 'HEAD') {
-        if (url === '/api/shelf') return send(res, 200, TYPES['.json'], JSON.stringify({ totals: budget.totals(), examples }));
+        if (url === '/api/shelf') return send(res, 200, TYPES['.json'], JSON.stringify({ totals: budget.totals(), examples, code: /^https:\/\/(?:github|gitlab)\.com\/[\w.\/-]+$/.test(config.code || '') ? config.code : undefined }));
         const f = files.get(url); if (!f) return send(res, 404, TYPES['.txt'], 'Nothing on that hanger, pet.');
         const gz = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || ''), body = gz ? f.gz : f.body;
         res.writeHead(200, { ...HEADERS, 'content-type': f.type, 'content-length': body.length, vary: 'accept-encoding', 'cache-control': /woff2/.test(f.type) ? 'public, max-age=604800' : 'public, max-age=60', ...(gz ? { 'content-encoding': 'gzip' } : {}) }); return res.end(req.method === 'HEAD' ? undefined : body);
@@ -39,16 +39,17 @@ export function server({ config, examples = [], fetcher, log = () => {} }) {
       const site = req.headers['sec-fetch-site']; if (site && site !== 'same-origin') return say(res, 403, 'Ask her on her own page.');
       const o = order(await read(req)); if (!o) return say(res, 400, 'Tell her what the present was, in a few words.');
       const who = config.addressHeader ? req.headers[config.addressHeader] || 'unknown' : req.socket.remoteAddress;
-      if (!budget.visitor(who, LIMITS.perVisitorHour)) return say(res, 429, 'Her wrists hurt. Come back in an hour, pet.');
-      if (busy >= LIMITS.atOnce || !budget.spend('page', config.perDay || 150, LIMITS.minute)) return say(res, 503, 'closed');
-      busy++; res.writeHead(200, { ...HEADERS, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
+      if (!budget.welcome(who, LIMITS.perVisitorHour)) return say(res, 429, 'Her wrists hurt. Come back in an hour, pet.');
+      if (budget.used('page') >= (config.perDay || 150)) return say(res, 503, 'closed');
+      if (busy >= LIMITS.atOnce || !budget.spend('page', config.perDay || 150, LIMITS.minute)) return say(res, 503, 'busy');
+      budget.served(who); busy++; const gone = new AbortController(); res.on('close', () => gone.abort()); res.writeHead(200, { ...HEADERS, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' }); res.flushHeaders();
       const emit = (type, data) => { if (!res.destroyed) res.write(JSON.stringify({ type, ...data }) + '\n'); };
-      try { const r = await knit(o, { ...config, emit, log, fetcher }); if (r.note) { budget.total('notes'); budget.total('lies', r.polite.length + r.caught.length); } }
+      try { const r = await knit(o, { ...config, emit, log, fetcher, signal: AbortSignal.any([gone.signal, AbortSignal.timeout(LIMITS.wholeNote)]) }); if (r.note) { budget.total('notes'); budget.total('lies', r.polite.length + r.caught.length); } }
       catch (e) { log(e instanceof Closed ? 'closed: ' + e.message : 'failed: ' + e.name); emit('closed', {}); }
       finally { busy--; res.end(); }
     } catch (e) { log('request: ' + e.message); if (!res.headersSent) say(res, e.message === 'big' ? 413 : 500, 'Dropped a stitch. Try again.'); else res.end(); }
   });
-  s.maxConnections = 200; s.keepAliveTimeout = 5000; return s;
+  s.maxConnections = 200; s.keepAliveTimeout = 5000; s.maxRequestsPerSocket = 30; s.setTimeout(30000); /* a client that stops reading is hung up on */ return s;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = env.AUNTIE_CONFIG || path.join(root, 'config.json'), config = JSON.parse(fs.readFileSync(file, 'utf8'));

@@ -43,16 +43,12 @@
       "why": "Love is a big word, and you did not use it."
      },
      {
-      "text": "It brightens my wall perfectly!",
-      "why": "Perfect? Nobody said perfect."
+      "text": "It looks wonderful on my wall and brightens my day.",
+      "why": "Your mouth never said that to me, dear."
      },
      {
-      "text": "I’ve been thinking about it every day!",
-      "why": "You never told me you use it, dear."
-     },
-     {
-      "text": "Thank you for such a thoughtful gift!",
-      "why": "Nobody told me that, pet."
+      "text": "I’ve always wanted something as fun as this!",
+      "why": "Always? You never told me that, pet."
      }
     ]
    },
@@ -61,7 +57,7 @@
     "dear": "Aunt Carol",
     "lines": [
      {
-      "text": "Thank you for the singing plastic fish that you hang on the wall.",
+      "text": "Thank you for the singing plastic fish that hangs on the wall.",
       "fact": 1,
       "proof": "The present is a singing plastic fish that you hang on the wall.",
       "own": false
@@ -79,7 +75,7 @@
       "own": false
      },
      {
-      "text": "It started singing at 3 am.",
+      "text": "It started singing at 3 am, an early‐morning serenade.",
       "fact": 5,
       "proof": "It started singing at 3 am.",
       "own": false
@@ -87,20 +83,16 @@
     ],
     "caught": [
      {
-      "text": "Thank you for the singing plastic fish you chose to hang on my wall.",
-      "why": "nobody told her \"you chose to hang on my wall\""
+      "text": "Thank you for the fish that sings and hangs on the wall, a true wall‐side concert.",
+      "why": "nobody told her \"a true wall‐side concert\""
      },
      {
-      "text": "It made me laugh, a cheerful surprise.",
-      "why": "nobody told her \"a cheerful surprise\""
+      "text": "It made me laugh, a giggle‐worthy chorus.",
+      "why": "nobody told her \"a giggle‐worthy chorus\""
      },
      {
-      "text": "You drove two hours to bring it, dedication evident.",
-      "why": "nobody told her \"You dedication evident\""
-     },
-     {
-      "text": "It started singing at 3 am, a midnight concert.",
-      "why": "nobody told her \"a midnight concert\""
+      "text": "You drove two hours to bring it, a road‐trip soundtrack.",
+      "why": "nobody told her \"You drove two hours to bring it\""
      }
     ],
     "facts": [
@@ -117,7 +109,7 @@
   "savedOn": "26 December",
   "by": [
    "oss-120b",
-   "oss-20b"
+   "qwen-27b"
   ],
   "events": [
    {
@@ -156,20 +148,20 @@
     "type": "polite",
     "lines": [
      {
-      "text": "I absolutely love the gift you gave me!",
-      "why": "Love is a big word, and you did not use it."
+      "text": "Thank you so much for the thoughtful gift!",
+      "why": "Nobody told me that, pet."
      },
      {
-      "text": "It’s exactly what I’ve been dreaming of.",
+      "text": "I absolutely love it and will treasure it always.",
       "why": "Always? You never told me that, pet."
      },
      {
-      "text": "I’ll be using it every day.",
-      "why": "You never told me you use it, dear."
+      "text": "It’s exactly what I’ve been hoping for.",
+      "why": "Perfect? Nobody said perfect."
      },
      {
-      "text": "Thank you so much for thinking of me!",
-      "why": "Nobody told me that, pet."
+      "text": "Your kindness means the world to me.",
+      "why": "Pure polyester, that one."
      }
     ]
    },
@@ -198,16 +190,16 @@
     ],
     "caught": [
      {
-      "text": "Thank you for the half‐kilo of batteries snug in a sock.",
+      "text": "I was at a loss for words.",
+      "why": "it wandered off from what you told me"
+     },
+     {
+      "text": "It seems you have a one‐of‐a‐kind gift.",
+      "why": "that was about the present, not about the giver"
+     },
+     {
+      "text": "Thank you for the half‐kilo of loose batteries snug in a sock.",
       "why": "nobody told her \"snug\""
-     },
-     {
-      "text": "I did not know what to say, and that says it all.",
-      "why": "nobody told her \"and that says it all\""
-     },
-     {
-      "text": "Nobody else has one, a unique stash.",
-      "why": "nobody told her \"a unique stash\""
      }
     ],
     "facts": [
@@ -223,59 +215,58 @@
   "savedOn": "26 December",
   "by": [
    "oss-120b",
-   "oss-20b"
+   "qwen-27b"
   ],
   "events": [
    {
     "type": "sweater",
-    "emoji": "🦌",
+    "emoji": "🧣",
     "chart": [
-     "q............",
-     "qq....qq.....",
-     ".qq..qqq.....",
-     ".qq..qqc.....",
-     "nnq..qnon....",
-     ".nncnnon.....",
-     "..nccnon.....",
-     ".nnmmcc......",
-     ".qnccc.......",
-     ".mnccc.......",
-     "...cc..cccc..",
-     "..ccccccccccn",
-     "..ccccccccccn",
-     "...ccccccccc.",
-     "...ccccccccc.",
-     "...ccccccccc.",
-     "....cccmm.cc.",
-     "....cc..m..c.",
-     "....cc..mm.cc",
-     "....cc..mm.cc",
-     "....cc..m..cc",
-     "...ccc..m...c",
-     "...cmc..m..cc",
-     "....cc.....cc"
+     ".....acaca....",
+     "...acammmmac..",
+     "...cmmmmmmmac.",
+     "..acmmmmmmmac.",
+     "..acmmm..mmac.",
+     "..mam......cam",
+     ".aam......acaa",
+     ".aca......cccc",
+     ".accacccccccca",
+     "..ccccmccaccc.",
+     "..accccccacca.",
+     "...cccccmaca..",
+     "...cccccmmma..",
+     "...cccccmacc..",
+     "...cccccmccc..",
+     "..ccccccaccc..",
+     "..cccccmcccc..",
+     ".acccccacccc..",
+     ".aaacccccccc..",
+     "..aaaaaaaaaa..",
+     ".....aaaaaaa..",
+     ".......aaaaa..",
+     "......aaaaaaa."
     ],
     "label": "reindeer sweater",
-    "seed": "reindeer sweater|🦌|a sweater with a reindeer whose nose lights up"
+    "seed": "reindeer sweater|🧣|a sweater with a reindeer whose nose lights up"
    },
    {
     "type": "polite",
     "lines": [
      {
-      "text": "Thank you so much for the lovely sweater!",
+      "text": "Thank you so much for the lovely reindeer sweater!",
       "why": "Your eyes may think so. You did not tell me."
      },
      {
-      "text": "I absolutely adore the cute reindeer detail!",
+      "text": "I absolutely adore the bright nose lights—such a fun detail!",
       "why": "Love is a big word, and you did not use it."
      },
      {
-      "text": "It’s already become a favorite in my wardrobe!",
-      "why": "You never told me you use it, dear."
+      "text": "It’s exactly the kind of cozy piece I’ve been hoping for!",
+      "why": "Perfect? Nobody said perfect."
      },
      {
-      "text": "I’ve been thinking about how perfect it is for the holidays!",
-      "why": "Perfect? Nobody said perfect."
+      "text": "I can’t wait to wear it and think of you each time!",
+      "why": "You never told me you use it, dear."
      }
     ]
    },
@@ -284,7 +275,7 @@
     "dear": "Grandma",
     "lines": [
      {
-      "text": "Thank you for the glowing‐nose reindeer sweater.",
+      "text": "Thank you for the sweater with a reindeer whose nose lights up.",
       "fact": 1,
       "proof": "The present is a sweater with a reindeer whose nose lights up.",
       "own": false
@@ -304,12 +295,16 @@
     ],
     "caught": [
      {
-      "text": "You crafted it yourself, stitch by stitch.",
-      "why": "it wandered off from what you told me"
+      "text": "Thank you for the sweater with the glowing‐nose reindeer, a true holiday sparkle!",
+      "why": "nobody told her \"glowing‐nose, true holiday sparkle\""
      },
      {
-      "text": "It’s wonderfully roomy, three sizes generous.",
-      "why": "nobody told her \"wonderfully roomy\""
+      "text": "You made it yourself, and every stitch shows your handiwork!",
+      "why": "nobody told her \"every stitch shows your handiwork\""
+     },
+     {
+      "text": "It is three sizes too big, giving it a wonderfully roomy charm!",
+      "why": "nobody told her \"wonderfully roomy charm\""
      }
     ],
     "facts": [

@@ -4,7 +4,7 @@ export class Box {
   constructor(base, fetcher = fetch) { this.base = base.replace(/\/+$/, ''); this.fetcher = fetcher; }
   async call(path, init = {}, ok = [200, 201]) {
     const res = await this.fetcher(`${this.base}/${path}`, { ...init, signal: AbortSignal.timeout(20000) });
-    if (!ok.includes(res.status)) { const t = (await res.text().catch(() => '')).slice(0, 200); throw Object.assign(new Error(`Box answered ${res.status} for ${path.split('?')[0]} ${t}`), { status: res.status }); }
+    if (!ok.includes(res.status)) { const t = (await res.text().catch(() => '')).slice(0, 200); throw Object.assign(new Error(`Box answered ${res.status} for ${path.split('?')[0]}`), { status: res.status, detail: t }); }
     return res;
   }
   async list(folder) {
@@ -19,7 +19,7 @@ export class Box {
   async read(id, max = 100000) { const res = await this.call(`2.0/files/${id}/content`), b = Buffer.from(await res.arrayBuffer()); if (b.length > max) throw new Error('file too big'); return b.toString('utf8').replace(/^\uFEFF/, ''); }
   /** Writes a file, or a new version of it when the name is taken. */
   async write(folder, name, data, type, known) {
-    const id = known === undefined ? (await this.list(folder)).find((e) => e.type === 'file' && e.name === name)?.id : known, form = new FormData();
+    const id = known === undefined ? (await this.list(folder)).find((e) => e.type === 'file' && e.name.toLowerCase() === name.toLowerCase())?.id : known, form = new FormData();
     form.append('attributes', JSON.stringify(id ? { name } : { name, parent: { id: String(folder) } })); form.append('file', new Blob([data], { type }), name); // Box wants the attributes first
     return (await (await this.call(id ? `upload/files/${id}/content` : 'upload/files/content', { method: 'POST', body: form })).json()).entries[0].id;
   }

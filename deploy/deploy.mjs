@@ -12,12 +12,14 @@ async function api(method, p, body, { raw = false, ok = [200, 201, 202, 204] } =
   const rows = text.trim().split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return { text: l }; } }), bad = rows.find((r) => r.type === 'error'); if (bad) throw new Error(`${method} ${p}: ${JSON.stringify(bad.error).slice(0, 300)}`);
   return rows.length > 1 ? rows : rows[0] || {};
 }
-async function exec(name, script, timeout = 60000) { const r = await api('POST', `/sprites/${name}/exec`, { argv: ['/bin/sh', '-c', script], timeout_ms: timeout, stream: false }), e = [].concat(r).findLast((x) => x.type === 'exec' || 'exit_status' in x) || {}; if (e.exit_status !== 0) throw new Error(`command failed on ${name}: ${(e.stderr || e.stdout || JSON.stringify(e)).slice(0, 400)}`); return (e.stdout || '').trim(); }
+async function exec(name, script, timeout = 60000) { const r = await api('POST', `/sprites/${name}/exec`, { argv: Array.isArray(script) ? script : ['/bin/sh', '-c', script], timeout_ms: timeout, stream: false }), e = [].concat(r).findLast((x) => x.type === 'exec' || 'exit_status' in x) || {}; if (e.exit_status !== 0) throw new Error(`command failed on ${name}: ${(e.stderr || e.stdout || JSON.stringify(e)).slice(0, 400)}`); return (e.stdout || '').trim(); }
 const provider = (p, role) => ({ ...p, temperature: role === 'check' ? 0 : 0.8 });
-const config = (box) => ({ addressHeader: 'fly-client-ip', perDay: S.visitorsPerDay, writers: S.writers.map((p) => provider(p, 'write')), checkers: S.checkers.map((p) => provider(p, 'check')), ...(box ? { box: S.box } : {}) });
+const share = (p, box) => (box ? { ...p, perDay: S.homeCallsPerModel || 12 } : p); // both rooms draw on the same model account
+const config = (box) => ({ addressHeader: 'fly-client-ip', perDay: S.visitorsPerDay, code: S.code, writers: S.writers.map((p) => share(provider(p, 'write'), box)), checkers: S.checkers.map((p) => share(provider(p, 'check'), box)), ...(box ? { box: S.box } : {}) });
 
 async function room(name, cents, box) {
   let old = null; try { old = await api('GET', `/sprites/${name}`); } catch (e) { if (e.status !== 404) throw e; }
+  if (old && !box) { step(`${name}: closed while it is changed`); await api('PUT', `/sprites/${name}`, { url_settings: { auth: 'sprite' } }); }
   if (!old) { step(`${name}: create, not started`); await api('POST', '/sprites', { name, start: false, config: { max_cpus: 2, max_ram_gb: 2, idle_timeout_ms: 30000 } }); }
   step(`${name}: spend limit ${cents} cents a month`); await api('PUT', `/sprites/${name}`, { spend_limit: { amount_cents: cents } });
   const back = await api('GET', `/sprites/${name}`); if (back.spend_limit?.amount_cents !== cents) throw new Error(`${name}: the spend limit was not taken over, stopping here`);
@@ -25,13 +27,17 @@ async function room(name, cents, box) {
   await api('PUT', `/sprites/${name}/fs/write?path=/tmp/auntie.tar.gz`, tar, { raw: true }); await api('PUT', `/sprites/${name}/fs/write?path=/tmp/config.json`, Buffer.from(JSON.stringify(config(box), null, 1)), { raw: true });
   const v = await exec(name, 'set -e; mkdir -p "$HOME/auntie/data"; tar xzf /tmp/auntie.tar.gz -C "$HOME/auntie"; cp /tmp/config.json "$HOME/auntie/config.json"; cd "$HOME/auntie"; node --version; pwd'); const [node, dir] = v.split('\n'); if (Number(node.slice(1).split('.')[0]) < 22) throw new Error(`Node ${node} is too old`); step(`${name}: node ${node} in ${dir}`); return dir;
 }
-const reach = (name, part) => exec(name, `curl -sS -m 15 http://sprite.internal/v1/gateway/list | grep -c '${part}' || true`);
+const code = (name, url, more = []) => exec(name, ['curl', '-sS', '-m', '25', '-o', '/dev/null', '-w', '%{http_code}', ...more, url]).catch((e) => 'no answer (' + e.message.slice(-120) + ')');
 
-const front = S.front, home = S.home, dirF = await room(front, S.frontCents, false), dirH = S.box ? await room(home, S.homeCents, true) : null;
+const front = S.front, home = S.home, dirF = await room(front, S.frontCents, false), dirH = S.box ? await room(home, S.homeCents, true) : null, OUT = 'https://example.org/';
+// Each check is first shown to be able to succeed, so that a broken check cannot pass for a closed door.
+await api('DELETE', `/sprites/${front}/policy/network`, undefined, { ok: [200, 202, 204, 404] }); const open = await code(front, OUT); if (open !== '200') throw new Error(`the internet check does not work: ${open}`);
 step(`${front}: close every way out to the internet`); await api('POST', `/sprites/${front}/policy/network`, { rules: [{ domain: '*', action: 'deny' }] });
-const out = await exec(front, 'curl -sS -m 10 -o /dev/null -w "%{http_code}" https://example.org/ 2>/dev/null || echo blocked'); if (!/blocked|403|000/.test(out)) throw new Error('the front room can still reach the internet');
-for (const p of [...S.writers, ...S.checkers]) { const code = await exec(front, `curl -sS -m 25 -o /dev/null -w "%{http_code}" -X POST '${p.url}' -H 'content-type: application/json' -d '${JSON.stringify({ model: p.model, max_tokens: 20, messages: [{ role: 'user', content: 'Say ok.' }] })}'`); step(`${front}: ${p.name} answers ${code}`); }
-if (S.box) { const seen = await reach(front, S.box.split('/').pop() + '","status":"connected'), direct = await exec(front, `curl -sS -m 15 -o /dev/null -w "%{http_code}" '${S.box}/2.0/folders/0/items' || true`); if (/^2/.test(direct)) throw new Error('the front room can reach Box. Limit the Box connector to the name of the back room first.'); step(`${front}: Box answers ${direct} (${seen}), as it should`); }
+const policy = await api('GET', `/sprites/${front}/policy/network`); if (!JSON.stringify(policy).includes('"deny"')) throw new Error('the network policy was not taken over');
+const shut = await code(front, OUT); if (/^[23]/.test(shut)) throw new Error('the front room can still reach the internet'); step(`${front}: internet before 200, now ${shut.slice(0, 40)}`);
+let answers = 0; for (const p of [...S.writers, ...S.checkers]) { const c = await code(front, p.url, ['-X', 'POST', '-H', 'content-type: application/json', '-d', JSON.stringify({ model: p.model, max_tokens: 20, messages: [{ role: 'user', content: 'Say ok.' }] })]); if (c === '200') answers++; step(`${front}: ${p.name} answers ${c}`); }
+if (!answers) throw new Error('no model answers through the connectors');
+if (S.box) { const mine = await code(home, `${S.box}/2.0/folders/0/items`), theirs = await code(front, `${S.box}/2.0/folders/0/items`); if (mine !== '200') throw new Error(`the back room cannot read Box: ${mine}`); if (!/^40[13]$/.test(theirs)) throw new Error(`the front room must be refused by Box with 401 or 403, but got ${theirs}. Limit the Box connector to the name of the back room.`); step(`Box: back room ${mine}, front room ${theirs}`); }
 step(`${front}: start the page`); await api('PUT', `/sprites/${front}/services/http`, { endpoint: { port: 8080, protocol: 'http' }, restart: 'always', process: { argv: ['node', `${dirF}/src/server.mjs`], env: { PORT: '8080', AUNTIE_CONFIG: `${dirF}/config.json`, AUNTIE_DATA: `${dirF}/data` } } });
 await new Promise((r) => setTimeout(r, 3000)); const local = await exec(front, 'curl -sS -m 10 -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/'); if (local !== '200') throw new Error(`the page answers ${local}`);
 const try1 = await exec(front, `curl -sS -m 30 -X POST http://127.0.0.1:8080/api/knit -H 'content-type: application/json' -d '{"present":"a singing plastic fish","giver":"Aunt Carol","truths":["It made me laugh"]}'`); if (!/"type":"note"/.test(try1)) throw new Error('no note came out: ' + try1.slice(0, 200)); step(`${front}: a whole note was written and checked`);

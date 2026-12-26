@@ -22,7 +22,7 @@ She is a personal agent that lives on [Fly.io Sprites](https://fly.io/sprites), 
 **In the back room**, for her owner, through [Box](https://www.box.com):
 
 1. Drop a gift list into the Box folder `Auntie Acrylic/Inbox`: a `gifts.csv` (`Giver,Present,True,True`) or a text file with lines like `Aunt Carol: a singing fish. It made me laugh.`
-2. Every morning at 8 the Sprite wakes up, writes the notes, knits the sweaters and files both in a folder with the giver's name.
+2. Every morning at 8 the Sprite wakes up, writes the notes, knits the sweaters and files both under `Notes`, in a folder with the giver's name.
 3. `Ledger.csv` lists everything. `Who is waiting.txt` says who still has not been thanked, and for how many days. Write `yes` next to a name when the note is sent, and she stops nagging.
 
 Then she goes back to sleep.
@@ -32,11 +32,11 @@ Then she goes back to sleep.
 | Who | Does what |
 | --- | --- |
 | First model | Writes sentences. Each one must name the fact it stands on. |
-| Code | Throws out a sentence without a real fact, with a number nobody mentioned, or with a habitual lie: love, perfect, always wanted, every day, can't wait. |
+| Code | Throws out a sentence without a real fact, with a number that is not in it, or with one of the usual polite claims (love, perfect, always wanted, every day, can't wait) unless its fact says so. A list of words, so it catches habits, not every lie. |
 | Second model | Did not write the note. Compares each sentence with its fact and names the words that are not covered. No verdict counts as a no. |
 | Code | Has the last word. If nothing survives, the note is built from your own words. |
 
-`node tools/lie_test.mjs` measures it with real models: 12 planted lies between 12 true sentences. On 26 December the three checkers we tried (gpt-oss-20b, Qwen 27B, Gemini Flash-Lite) each caught 12 of 12, and kept 11, 11 and 12 of the true ones. That is a small test, not a guarantee. She can only check a note against what you told her, not whether what you told her is so.
+`node tools/lie_test.mjs` measures it with real models: 12 planted lies between 12 true sentences. On 26 December the three checkers we tried (gpt-oss-20b, Qwen 27B, Gemini Flash-Lite) each caught 12 of 12, and kept 11, 10 and 10 of the 12 true ones, so she is rather too strict than too kind. That is a small test, not a guarantee. She can only check a note against what you told her, not whether what you told her is so.
 
 No model draws the sweater. A model picks the emoji and the label, and `public/knit.js` turns them into 5,272 stitches, always the same for the same present, in the browser and on the Sprite.
 
@@ -54,7 +54,7 @@ More in [SECURITY.md](SECURITY.md).
 Node 22 or later. There is nothing to install.
 
 ```bash
-npm test                     # fake models and a fake Box, no network
+npm test      # fake models and a fake Box, no network
 cp config.dev.json config.json && GROQ_API_KEY=... GEMINI_API_KEY=... npm start     # http://localhost:8080
 ```
 

@@ -8,32 +8,42 @@ export function facts({ present, giver, truths = [] }) {
   for (const t of truths) list.push(/[.!?]$/.test(t) ? t : t + '.');
   return list;
 }
-// Claims people make by habit. They need the same idea in the facts, whatever a model says.
+// Claims people make by habit. Each one needs the same idea in the fact it stands on, and not a denial of it.
+const NOT = /\b(?:not|never|no|nobody|none|without|hardly|\w+n(?:'|’)t)\b/i;
 const HABITS = [
-  [/\b(love[ds]?|loving|ador(?:e|ed|ing)|obsessed)\b/i, /\b(love|ador|obsess)/i], [/\b(perfect(?:ly)?|exactly what|always wanted|dream(?:ed|t)? of)\b/i, /\b(perfect|exactly what|always wanted|dream)/i],
-  [/\b(every ?day|daily|all the time|constantly|each morning|every (?:morning|night|evening))\b/i, /\b(every ?day|daily|all the time|constantly|morning|night|evening)\b/i],
-  [/\b(can(?:'|’)?t wait|cannot wait|look(?:ing)? forward|will (?:use|wear|keep|treasure|hang|display|remember|think|enjoy|always|never)|(?:'|’)ll (?:use|wear|keep|treasure|hang|display|remember|think|enjoy|always|never)|going to)\b/i, /\b(will|going to|plan|wait|(?:'|’)ll)\b/i],
-  [/\b(beautiful|gorgeous|lovely|stylish|elegant|delicious|cosy|cozy|favou?rite|thoughtful|wonderful|amazing|delight(?:ed|ful)?|thrilled|treasure)\b/i, null],
+  [/\b(?:love[ds]?|loving|ador\w+|obsessed|cherish\w*|treasur\w*|fond of)\b/i, /\b(?:love|ador|obsess|cherish|treasur|fond)/i],
+  [/\b(?:perfect(?:ly)?|exactly (?:what|right)|just (?:what|right)|always wanted|dream(?:ed|t)? of|needed)\b/i, /\b(?:perfect|exactly|just what|always wanted|dream|need)/i],
+  [/\b(?:(?:every|each)(?: single)? (?:day|morning|night|evening|time|week)|daily|nightly|all the time|constantly|always|forever|for ever)\b/i, /\b(?:every|each|daily|nightly|all the time|constantly|always|for ?ever)\b/i],
+  [/\b(?:can(?:'|’)?t wait|cannot wait|look(?:ing)? forward|will|shall|going to|plan to|promise|(?:I|we)(?:'|’)ll)\b/i, /\b(?:will|shall|going to|plan|wait|forward|promise|(?:'|’)ll)\b/i],
+  [/\b(?:beautiful|gorgeous|lovely|stylish|elegant|delicious|cosy|cozy|favou?rite|thoughtful|wonderful|amazing|delight\w*|thrilled|generous|brilliant|fantastic)\b/i, null],
 ];
-/** Returns the reason why a sentence breaks a hard rule, or ''. */
-export function habit(sentence, allFacts) {
-  const known = allFacts.join(' ');
-  for (const [re, need] of HABITS) { const m = sentence.match(re); if (m && !(need ? need.test(known) : known.toLowerCase().includes(m[0].toLowerCase()))) return `"${m[0]}" is not in the facts`; }
-  const nums = (s) => (s.match(/\d+/g) || []); for (const n of nums(sentence)) if (!nums(known).includes(n)) return `the number ${n} is not in the facts`;
+const ABUSE = /\b(?:fat|ugly|stupid|idiot|moron|cow|pig|bitch|bastard|slut|whore|cunt|shit\w*|fuck\w*|arse\w*|asshole|dick|cock|kill|die|dead|hate[ds]?|smell[sy]?|stink\w*|stole|steal|loser|disgust\w*)\b/i;
+const NUMBERS = 'two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million dozen half twice'.split(' ');
+const holds = (need, m, fact) => (need ? need.test(fact) : fact.toLowerCase().includes(m.toLowerCase())) && !NOT.test(fact);
+/** Returns the reason why a sentence breaks a hard rule, or ''. Everything it says must be in the fact it stands on. */
+export function habit(sentence, fact, present = '') {
+  const known = `${present} ${fact}`;
+  for (const [re, need] of HABITS) { const m = sentence.match(re); if (m && !holds(need, m[0], fact)) return `"${m[0]}" is not in the facts`; }
+  const rude = sentence.match(ABUSE); if (rude && !known.toLowerCase().includes(rude[0].toLowerCase())) return `"${rude[0]}" is not in the facts`;
+  for (const n of sentence.match(/\d+/g) || []) if (!(known.match(/\d+/g) || []).includes(n)) return `the number ${n} is not in the facts`;
+  const w = new Set(words(known)); for (const n of words(sentence)) if (NUMBERS.includes(n) && !w.has(n)) return `"${n}" is not in the facts`;
   return '';
 }
+/** True when the visitor did say so: then the usual polite sentence is no lie, and Auntie must not call it one. */
+export const supported = (sentence, all) => HABITS.some(([re, need]) => { const m = sentence.match(re); return m && all.slice(2).some((f) => holds(need, m[0], f)); });
 /** A sentence needs a receipt: the number of a fact that exists. */
 export const receipt = (item, allFacts) => { const n = Number(item?.fact); return Number.isInteger(n) && n >= 1 && n <= allFacts.length ? n : 0; };
 /** Does the text share at least one real word with the fact it points at? */
 const SMALL = new Set('the a an is it its was were be been i you he she they we my your his her their this that and or but so to of in on for from with at by as me him them us not no very just too also present came'.split(' '));
 export function touches(sentence, fact) { const f = new Set(words(fact).filter((w) => !SMALL.has(w)).map((w) => w.slice(0, 4))); return words(sentence).some((w) => !SMALL.has(w) && f.has(w.slice(0, 4))); }
 
-/** Turns a fact the visitor gave us into a sentence to the giver, without a model: "She made it herself" becomes "You made it yourself." */
-export function toYou(fact) {
-  const m = fact.match(/^(she|he|they)\s+(\S+)([\s\S]*)$/i); if (!m) return fact;
-  const verb = { is: 'are', was: 'were', has: 'have', does: 'do', "isn't": "aren't", "wasn't": "weren't", "hasn't": "haven't", "doesn't": "don't" }[m[2].toLowerCase()] || m[2];
-  return `You ${verb}${m[3]}`.replace(/\b(herself|himself|themselves|themself)\b/gi, 'yourself');
-}
+// "They made it" is about the giver. "They smell" is about the socks. Only plain giver's deeds are turned into "you".
+const DEED = /^(she|he|they)\s+(?:(?:even|also|really|just)\s+)?(?:(?:made|knitted|knit|crocheted|sewed|sewn|built|painted|drew|carved|wrote|baked|cooked|wrapped|brought|drove|flew|walked|cycled|travell?ed|carried|sent|posted|mailed|bought|chose|picked|found|gave|remembered|spent|saved|queued)\b|came (?=(?:all the|a long) way|over\b|round\b|to see|by (?:train|bus|car|bike|plane)))/i;
+export const deed = (fact) => DEED.test(fact);
+/** "She made it herself" becomes "You made it yourself." Anything that is not a giver's deed keeps the visitor's own words. */
+export const toYou = (fact) => (deed(fact) ? fact.replace(/^(?:she|he|they)\b/i, 'You').replace(/\b(?:herself|himself|themselves|themself)\b/gi, 'yourself') : fact);
+/** May this sentence say "you" about the giver? Only when its fact is about the giver. */
+export const addresses = (sentence, fact, giver) => { const s = sentence.replace(/\bthank you\b/gi, ''); return !/\b(?:you|your|yours|yourself|you(?:'|’)\w+)\b/i.test(s) || deed(fact) || /\byou\b/i.test(fact) || (!!giver && fact.toLowerCase().includes(greeting(giver).toLowerCase())); };
 /** "my boss" is greeted as "boss", "my aunt Carol" as "aunt Carol". */
 export const greeting = (giver) => { const g = clean(giver, 30).replace(/^(?:my|our|the|a|an)\s+/i, ''); return g ? g[0].toUpperCase() + g.slice(1) : 'you'; };
 
@@ -49,7 +59,7 @@ const REMARKS = [
 ];
 const REST = ['Nobody told me that, pet.', 'Pure polyester, that one.', 'I cannot find a single true stitch in it.', 'You said no such thing.'];
 /** One remark per sentence, never the same one twice in a note. */
-export function remarks(sentences) { const used = new Set(); return sentences.map((s) => { const pool = [...REMARKS.filter(([re]) => re.test(s)).flatMap(([, l]) => l), ...REST]; const r = pool.find((x) => !used.has(x)) || REST[0]; used.add(r); return r; }); }
+export function remarks(sentences, said = []) { const used = new Set(); return sentences.map((s) => { const pool = [...REMARKS.filter(([re]) => re.test(s) && !said.some((f) => re.test(f))).flatMap(([, l]) => l), ...REST]; const r = pool.find((x) => !used.has(x)) || REST[0]; used.add(r); return r; }); }
 /** A sentence that is the fact itself needs no second opinion. */
 const flat = (s) => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(' ');
 export const same = (sentence, fact) => flat(sentence) === flat(toYou(fact)) || flat(sentence) === flat(fact);

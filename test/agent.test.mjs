@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { knit } from '../src/agent.mjs'; import { facts, habit, toYou, greeting, remarks, same, clean } from '../src/honest.mjs'; import { config, models, writes, trusting } from './fakes.mjs';
+import { knit } from '../src/agent.mjs'; import { facts, habit, toYou, greeting, remarks, same, clean, supported } from '../src/honest.mjs'; import { config, models, writes, trusting } from './fakes.mjs';
 const fish = { giver: 'Aunt Carol', present: 'a singing plastic fish', truths: ['It made me laugh', 'She drove two hours to bring it'] };
 const run = async (input, m) => { const ev = []; const r = await knit(input, { ...config, fetcher: models(m), emit: (type, d) => ev.push({ type, ...d }) }); return { r, ev, note: r.note?.lines.map((l) => l.text) }; };
 
@@ -31,8 +31,23 @@ test('a refusal, a broken answer and an empty quota', async () => {
   await assert.rejects(run(fish, { writer: () => new Response('no', { status: 429 }), judge: trusting }));
 });
 test('small rules', () => {
-  assert.equal(toYou('She made it herself.'), 'You made it yourself.'); assert.equal(toYou('He was late.'), 'You were late.'); assert.equal(toYou('It sings.'), 'It sings.');
+  assert.equal(toYou('She made it herself.'), 'You made it yourself.'); assert.equal(toYou('They came a long way to bring it.'), 'You came a long way to bring it.'); assert.equal(toYou('It sings.'), 'It sings.');
   assert.equal(greeting('my boss'), 'Boss'); assert.equal(greeting(''), 'you'); assert.equal(clean('a\u202Eb\u0000c\n d', 9), 'a b c d');
-  assert.ok(same('You drove two hours!', 'She drove two hours.')); assert.equal(habit('I love it.', facts({ present: 'a mug', giver: 'Bo', truths: ['I love it'] })), '');
+  assert.ok(same('You drove two hours!', 'She drove two hours.')); assert.equal(habit('I love it.', 'I love it.'), '');
   const r = remarks(['I love it', 'I love you', 'I love love', 'Lovely', 'so lovely']); assert.equal(new Set(r).size, 5);
 });
+
+test('what is said about the present is never turned on the giver', async () => {
+  for (const [present, truth] of [['old socks', 'They smell'], ['a goldfish', 'He is dead'], ['a pair of shoes', 'They were falling apart'], ['a doll', 'She is ugly and has one eye'], ['two mugs', 'They came in a box']]) {
+    const you = truth.replace(/^\w+/, 'You') + '.'; for (const judge of [trusting, () => ({ checks: [] })]) { const { note } = await run({ giver: 'Mum', present, truths: [truth] }, { writer: writes([{ fact: 3, fond: you, plain: you }]), judge }); assert.ok(note.includes(truth + '.'), note.join()); assert.ok(!note.some((l) => /\byou\b/i.test(l.replace(/^Thank you/, ''))), note.join()); } }
+});
+test('more lies that code alone must stop', async () => {
+  for (const lie of ['The fish sang for forty minutes.', 'I laugh at the fish every single day.', 'I cherish the fish.', 'I shall keep the fish forever.', 'The fish is just what I needed.', 'You stole this fish, you fat cow.', 'I love the fish.']) { const { note } = await run({ ...fish, truths: ['I did not love it'] }, { writer: writes([{ fact: 1, fond: lie, plain: lie }, { fact: 3, fond: lie, plain: lie }]), judge: trusting }); assert.ok(!note.includes(lie), lie); }
+});
+test('Auntie does not strike out what the visitor really said', async () => {
+  const { r } = await run({ ...fish, truths: ['I love it', 'I use it every day'] }, { writer: writes([]), judge: trusting }); assert.deepEqual(r.polite, []); assert.equal(supported('I love it!', facts({ ...fish, truths: ['I do not love it'] })), false);
+});
+test('a broken model answer never puts a visitor into the log', async () => {
+  const log = []; await assert.rejects(knit(fish, { ...config, log: (m) => log.push(m), fetcher: models({ writer: () => 'Aunt Carol says', judge: trusting }) })); assert.ok(log.length); assert.ok(!/Carol/.test(log.join()), log.join());
+});
+test('her remarks are true too', () => { const all = ['I love it.']; for (const r of remarks(['It is absolutely delightful', 'I adore it', 'What joy'], all)) assert.ok(!/did not use it|never said that|gave me none/.test(r), r); });
