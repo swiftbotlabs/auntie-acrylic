@@ -13,6 +13,9 @@ test('the three examples keep their labels', () => {
   for (const [present, wanted] of [['a singing plastic fish that you hang on the wall', 'singing fish'], ['half a kilo of loose batteries in a sock', 'Loose batteries'], ["a mug that says World's Okayest Employee", 'Okayest mug']]) assert.equal(name(wanted, present), wanted);
   for (const e of JSON.parse(fs.readFileSync(new URL('../src/examples.json', import.meta.url)))) { const s = e.events.find((x) => x.type === 'sweater'); assert.equal(name(s.label, e.present), s.label); }
 });
+test('a sweater with a reindeer may be a reindeer sweater', () => {
+  for (const [present, wanted, is] of [['a sweater with a reindeer whose nose lights up', 'reindeer sweater', 'reindeer sweater'], ['a sweater with a reindeer', 'Reindeer sweater', 'Reindeer sweater'], ['a calendar with the wrong year', 'wrong calendar', 'calendar'], ['a mug with a broken handle', 'broken mug', 'mug with a broken handle'], ['a mug with 2 handles', '2 mug', 'mug with 2 handles'], ['a lamp without a cable', 'cable lamp', 'lamp without a cable']]) assert.equal(name(wanted, present), is, wanted);
+});
 test('a label made of the right words can still lie, and does not get through', () => {
   for (const [present, wanted, is] of [['a toy car', 'car', 'toy car'], ['a fake Rolex', 'Rolex', 'fake Rolex'], ['a picture of a dog', 'dog', 'picture of a dog'], ['a vacuum cleaner bag', 'vacuum cleaner', 'vacuum cleaner bag'], ['socks without holes', 'holes socks', 'socks without holes'], ['a mug that says I am not old', 'old mug', 'mug that says I am not old'], ['a goldfish in a bag', 'dead goldfish', 'goldfish in a bag']]) assert.equal(name(wanted, present), is, wanted);
 });

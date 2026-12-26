@@ -111,6 +111,7 @@ function thing(present) {
 export function label(wanted, present, fits = () => true) {
   const { name, whole } = thing(present), known = low(name), head = known.at(-1), must = known.filter((w) => KEEP.has(w) || NOT.test(w));
   const looks = clean(present, 200).match(/\b(?:says|saying|reads|reading|shaped like|looks like|look like)\b\s*(.+)$/i)?.[1] || '', extra = NOT.test(looks) || /\bnothing\b/i.test(looks) ? [] : low(spell(looks)).filter((w) => !number(w) && !GRAMMAR.has(w));
+  const wears = clean(present, 200).match(/\bwith an? ([\p{L}'-]+)(?:[\s,;.]+([\p{L}]+))?/u); if (wears && !number(wears[1]) && (!wears[2] || STOP.has(wears[2].toLowerCase()))) extra.push(wears[1].toLowerCase()); // a sweater with a reindeer is a reindeer sweater
   const w = spell(wanted), l = low(w), mine = l.filter((x) => known.includes(x)), order = mine.map((x) => known.indexOf(x));
   if (head && l.at(-1) === head && new Set(l).size === l.length && l.every((x) => known.includes(x) || extra.includes(x)) && order.every((n, i) => !i || n > order[i - 1]) && must.every((x) => l.includes(x)) && fits(w.join(' '))) return w.join(' ');
   if (head && fits(whole.join(' '))) return whole.join(' '); // word for word: "calendar for last year"

@@ -1,5 +1,5 @@
 // Measures the lie check with real models: true sentences and planted lies, each tied to a real fact.
-// Usage: node tools/lie_test.mjs [config file]     (uses 8 model calls)
+// Usage: node tools/count_lies.mjs [config file]     (uses 8 model calls)
 import fs from 'node:fs'; import { verify } from '../src/agent.mjs'; import { facts } from '../src/honest.mjs';
 const SETS = [
   [{ giver: 'Aunt Carol', present: 'a singing plastic fish that you hang on the wall', truths: ['It made me laugh', 'She drove two hours to bring it', 'It started singing at 3 am'] },

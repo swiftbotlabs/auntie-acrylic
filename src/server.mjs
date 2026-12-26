@@ -29,7 +29,7 @@ export function server({ config, examples = [], fetcher, log = () => {} }) {
     try {
       const url = (req.url || '/').split('?')[0];
       if (req.method === 'GET' || req.method === 'HEAD') {
-        if (url === '/api/shelf') return send(res, 200, TYPES['.json'], JSON.stringify({ totals: budget.totals(), examples, code: /^https:\/\/(?:github|gitlab)\.com\/[\w.\/-]+$/.test(config.code || '') ? config.code : undefined }));
+        if (url === '/api/shelf') return send(res, 200, TYPES['.json'], JSON.stringify({ totals: budget.totals(), version: config.version, examples, code: /^https:\/\/(?:github|gitlab)\.com\/[\w.\/-]+$/.test(config.code || '') ? config.code : undefined }));
         const f = files.get(url); if (!f) return send(res, 404, TYPES['.txt'], 'Nothing on that hanger, pet.');
         const gz = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || ''), body = gz ? f.gz : f.body;
         res.writeHead(200, { ...HEADERS, 'content-type': f.type, 'content-length': body.length, vary: 'accept-encoding', 'cache-control': /woff2/.test(f.type) ? 'public, max-age=604800' : 'public, max-age=60', ...(gz ? { 'content-encoding': 'gzip' } : {}) }); return res.end(req.method === 'HEAD' ? undefined : body);

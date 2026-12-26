@@ -31,6 +31,10 @@ She is a personal agent that lives on [Fly.io Sprites](https://fly.io/sprites), 
 
 Then she goes back to sleep.
 
+![Four screenshots from Box: two gift lists in the Inbox, a folder for each of five givers, Cousin Mia's folder with a sweater and a note, and the list of the four who still have to be thanked](docs/box.jpg)
+
+*This is sample data: we made up the givers and the presents. We started both runs by hand on 26 December 2026. In the first she read the folders, downloaded the two lists, wrote five notes and knitted five sweaters, in 17 uploads together with her ledger and her list. Then we wrote "yes" next to Uncle Ted. In the second run she downloaded the ledger again, wrote nothing twice, and took him off the list.*
+
 ## How she stays honest
 
 | Who | Does what |
@@ -40,7 +44,7 @@ Then she goes back to sleep.
 | Second model | Did not write the note. Looks for your own words twisted: who did it, who laughed, when. No verdict counts as a no. |
 | Code | Has the last word. When a sentence falls, or when no second model is free, your own sentence takes its place. |
 
-`node tools/lie_test.mjs` measures it with real models: 24 planted lies between 24 true sentences. On 26 December, with each of the three checkers we tried (gpt-oss-20b, Qwen 27B, Gemini Flash-Lite), 24 of 24 lies were caught, 22 by code and 2 by the model. (A fourth model let two through, so it may write but not check.) Of the true sentences 16, 17 and 18 stayed: she would rather repeat your words than trust a paraphrase. It is a small test that we wrote ourselves, not a guarantee. The first version let a model judge praise, and on its first morning online it passed "Nobody else has one, making it a singular find". Nobody had said so. That is why code decides now.
+`node tools/count_lies.mjs` measures it with real models: 24 planted lies between 24 true sentences. On 26 December, with each of the three checkers we tried (gpt-oss-20b, Qwen 27B, Gemini Flash-Lite), 24 of 24 lies were caught, 22 by code and 2 by the model. (A fourth model let two through, so it may write but not check.) Of the true sentences 16, 17 and 18 stayed: she would rather repeat your words than trust a paraphrase. It is a small test that we wrote ourselves, not a guarantee. The first version let a model judge praise, and on its first morning online it passed "Nobody else has one, making it a singular find". Nobody had said so. That is why code decides now.
 
 She can only check a note against what you told her, not whether what you told her is so.
 
@@ -75,7 +79,7 @@ On your own Sprites:
 
 She takes a few seconds to wake after a long quiet time. `node deploy/awake.mjs deploy/settings.json --apply` measures what being awake costs, and keeps her always on only if that fits the spend limits.
 
-The script sets the spend limits first and opens the page last, after checking that the front room can reach neither the internet nor Box.
+The script sets the spend limits first and opens the page last, after checking that the front room can reach neither the internet nor Box. It also asks the running page for its version, restarts it when that is not the one just sent, and fails when the old program is still there. (It once was. `--live` updates a page that is already open.)
 
 ## Credits
 
