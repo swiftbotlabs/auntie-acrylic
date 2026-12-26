@@ -58,21 +58,21 @@ function honestly(d) {
 }
 const text = (d) => `Dear ${d.dear},\n\n${d.lines.map((l) => l.text).join('\n')}\n\nEvery word of this is true.`;
 
-async function show(events, id, savedOn) {
+async function show(events, id, savedOn, o) {
   $('saved').hidden = !savedOn; if (savedOn) $('saved').textContent = `Auntie could not write yours just now: today's free model quota is used up, or the models are down. This is a saved example from ${savedOn}, not your present.`;
   let art = null, papers = Promise.resolve(), note = null, off = null;
   for await (const e of events) {
     if (id !== run) return;
     if (e.type === 'sweater') { current = e; art = knitUp(e, id).then((r) => (off = r)); } else if (e.type === 'polite') papers = politely(e.lines, id);
-    else if (e.type === 'note') { note = e; await papers; if (id !== run) return; honestly(e); } else if (e.type === 'no') { $('result').hidden = true; $('error').textContent = e.text; } else if (e.type === 'closed') return fallback(id);
+    else if (e.type === 'note') { note = e; await papers; if (id !== run) return; honestly(e); } else if (e.type === 'no') { $('result').hidden = true; $('error').textContent = e.text; } else if (e.type === 'closed') return fallback(id, o);
   }
   await art; if (note && off) current = { ...current, note, off };
 }
-async function fallback(id) { const list = shelf.examples; if (!list.length) { $('result').hidden = true; $('error').textContent = 'Auntie cannot write just now. Try again later, or tomorrow.'; return; } const e = list[Math.floor(Math.random() * list.length)]; current = null; await show((async function* () { yield* e.events; })(), id, e.savedOn); }
+async function fallback(id, o) { const list = shelf.examples; if (!list.length) { $('result').hidden = true; $('error').textContent = 'Auntie cannot write just now. Try again later, or tomorrow.'; return; } const e = list.find((x) => x.present === o?.present) || list[Math.floor(Math.random() * list.length)]; current = null; await show((async function* () { yield* e.events; })(), id, e.savedOn); }
 async function* stream(res) { const r = res.body.getReader(), d = new TextDecoder(); let s = ''; for (;;) { const { done, value } = await r.read(); s += d.decode(value || new Uint8Array(), { stream: !done }); let i; while ((i = s.indexOf('\n')) >= 0) { const l = s.slice(0, i); s = s.slice(i + 1); if (l) yield JSON.parse(l); } if (done) return; } }
 async function start(o) {
   const id = ++run; current = null; $('error').textContent = ''; $('go').disabled = true; $('go').textContent = 'Knitting'; for (const k of ['polite', 'note', 'saved']) $(k).hidden = true; $('care').textContent = ''; $('result').hidden = false; castOn(id); $('result').focus({ preventScroll: true }); $('result').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-  try { const res = await fetch('/api/knit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); if (res.status === 503) { const e = await res.json().catch(() => ({})); if (e.error === 'busy') { $('result').hidden = true; $('error').textContent = 'She has her hands full. Try again in a minute.'; } else await fallback(id); } else if (!res.ok) { const e = await res.json().catch(() => ({})); $('result').hidden = true; $('error').textContent = e.error || 'Dropped a stitch. Try again.'; } else await show(stream(res), id); }
+  try { const res = await fetch('/api/knit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); if (res.status === 503) { const e = await res.json().catch(() => ({})); if (e.error === 'busy') { $('result').hidden = true; $('error').textContent = 'She has her hands full. Try again in a minute.'; } else await fallback(id, o); } else if (!res.ok) { const e = await res.json().catch(() => ({})); $('result').hidden = true; $('error').textContent = e.error || 'Dropped a stitch. Try again.'; } else await show(stream(res), id, '', o); }
   catch { if (id === run) { $('result').hidden = true; $('error').textContent = 'The line went dead. Try again.'; } }
   if (id === run) { $('go').disabled = false; $('go').textContent = 'Knit it'; if ($('error').textContent) $('form').scrollIntoView({ block: 'center' }); counts(); }
 }

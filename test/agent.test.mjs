@@ -51,3 +51,21 @@ test('a broken model answer never puts a visitor into the log', async () => {
   const log = []; await assert.rejects(knit(fish, { ...config, log: (m) => log.push(m), fetcher: models({ writer: () => 'Aunt Carol says', judge: trusting }) })); assert.ok(log.length); assert.ok(!/Carol/.test(log.join()), log.join());
 });
 test('her remarks are true too', () => { const all = ['I love it.']; for (const r of remarks(['It is absolutely delightful', 'I adore it', 'What joy'], all)) assert.ok(!/did not use it|never said that|gave me none/.test(r), r); });
+test('praise that nobody ticked never gets in, whatever words it uses', async () => {
+  const batteries = { giver: 'my brother', present: 'half a kilo of loose batteries in a sock', truths: ['Nobody else has one', 'It made me laugh'] };
+  for (const [fact, lie] of [[3, 'Nobody else has one, making it a singular find.'], [3, 'Nobody else has one, so it is one of a kind.'], [3, 'Nobody else has one, which is quite something.'], [4, 'It made me laugh, bless you.'], [4, 'It made me laugh out loud.'], [1, 'Thank you for the splendid sock.'], [1, 'Thank you for the handy batteries.'], [4, 'It did not make me laugh.'], [3, 'Everybody else has one.'], [1, 'Thank you for half a kilo of new batteries.']]) {
+    const { note, r } = await run(batteries, { writer: writes([{ fact, fond: lie, plain: lie }]), judge: trusting }); assert.ok(!note.includes(lie), lie); assert.ok(r.caught.some((c) => c.text === lie), lie); }
+});
+test('what may stay: the same words in another order or tense', async () => {
+  for (const [truth, line] of [['It made me laugh', 'I laughed.'], ['It started singing at 3 am', 'It sang at 3 am.'], ['They came a long way to bring it', 'You came a long way and brought it.'], ['She drove two hours to bring it', 'You drove two hours to bring me the fish.']]) { const { note } = await run({ ...fish, truths: [truth] }, { writer: writes([{ fact: 3, fond: line, plain: line }]), judge: trusting }); assert.ok(note.includes(line), line); }
+});
+test('half a kilo is not "the half a kilo"', async () => {
+  const b = { giver: 'Bo', present: 'half a kilo of loose batteries', truths: [] }, wrong = 'Thank you for the half a kilo of loose batteries.';
+  for (const honest of [[], [{ fact: 1, fond: wrong, plain: wrong }]]) assert.deepEqual((await run(b, { writer: writes(honest), judge: trusting })).note, ['Thank you for half a kilo of loose batteries.']);
+  assert.deepEqual((await run({ ...b, present: 'some socks' }, { writer: writes([]), judge: trusting })).note, ['Thank you for the socks.']);
+});
+test('the giver is always "you", and good sentences are left alone', async () => {
+  const same = (fact, fond, plain = fond) => ({ fact, fond, plain }); let { note } = await run(fish, { writer: writes([same(4, 'She drove two hours to bring it.')]), judge: trusting }); assert.ok(note.includes('You drove two hours to bring it.')); assert.ok(!note.some((l) => /\bshe\b/i.test(l)));
+  ({ note } = await run({ ...fish, truths: ['The cat ran away from it'] }, { writer: writes([same(3, 'The cat ran away from it, the plastic fish.')]), judge: trusting })); assert.ok(note.includes('The cat ran away from it.'));
+  ({ note } = await run({ ...fish, truths: ['ran out of batteries in one hour'] }, { writer: writes([same(3, 'It ran out of batteries in one hour.')]), judge: trusting })); assert.ok(note.includes('It ran out of batteries in one hour.'));
+});

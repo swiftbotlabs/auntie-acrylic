@@ -63,3 +63,24 @@ export function remarks(sentences, said = []) { const used = new Set(); return s
 /** A sentence that is the fact itself needs no second opinion. */
 const flat = (s) => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(' ');
 export const same = (sentence, fact) => flat(sentence) === flat(toYou(fact)) || flat(sentence) === flat(fact);
+
+// The rule that carries the promise: a sentence may only use words that the visitor used.
+// Grammar is free (the list below). Every other word, praise included, must be in the fact it stands on or in the present's description.
+const GRAMMAR = new Set(`a an the this that these those it its itself i me my mine myself you your yours yourself he him his she her they them their we us our who which what whose
+  is am are was were be been being has have had having do does did done not no nor and or but of in on at to for from with by as into onto out up off over
+  i'm it's that's you're you've i've he's she's they're there here thank thanks present presents gift`.split(/\s+/));
+const FAMILIES = `make made|bring brought|drive drove driven|sing sang sung|say said|give gave given|write wrote written|buy bought|get got|come came|go went gone|send sent|know knew known|eat ate eaten|break broke broken|fall fell fallen|hang hung|hold held|tell told|think thought|find found|wear wore worn|light lit|fly flew flown|take took taken|build built|choose chose chosen|sleep slept|run ran|see saw seen|keep kept|leave left|lose lost|feel felt|begin began begun|foot feet|child children`;
+const KIN = new Map(FAMILIES.split('|').flatMap((f) => { const w = f.split(' '); return w.map((x) => [x, w[0]]); }));
+const tokens = (s) => clean(s, 2000).toLowerCase().replace(/[‘’]/g, "'").match(/[\p{L}\p{N}]+(?:'[\p{L}]+)*/gu) || [];
+export function stem(word) {
+  let w = word.replace(/'s$/, ''); if (KIN.has(w)) return KIN.get(w);
+  if (w.length > 4) { if (/ies$/.test(w)) w = w.slice(0, -3) + 'y'; else if (/(?:s|x|z|ch|sh)es$/.test(w)) w = w.slice(0, -2); else if (/[^su]s$/.test(w)) w = w.slice(0, -1); if (/ing$/.test(w) && w.length > 5) w = w.slice(0, -3); else if (/ed$/.test(w)) w = w.slice(0, -2); }
+  else if (/[^su]s$/.test(w) && w.length > 3) w = w.slice(0, -1);
+  w = w.replace(/([^aeiouls])\1$/, '$1').replace(/e$/, ''); return KIN.get(w) || w;
+}
+/** Words of the sentence that the visitor never used. */
+export function newWords(sentence, ...known) { const has = new Set(known.flatMap(tokens).map(stem)); return [...new Set(tokens(sentence).filter((w) => !GRAMMAR.has(w) && !has.has(stem(w))))]; }
+/** "No" must stay "no": a sentence and its fact agree on whether something is denied. */
+export const flips = (sentence, fact) => NOT.test(sentence) !== NOT.test(fact);
+/** "the half a kilo" is no English. */
+export const tidy = (s) => s.replace(/\bthe (?=(?:half an?|an?|some|my|your|one of)\b)/gi, '').replace(/^\p{Ll}/u, (c) => c.toUpperCase());

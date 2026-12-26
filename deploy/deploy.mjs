@@ -15,7 +15,7 @@ async function api(method, p, body, { raw = false, ok = [200, 201, 202, 204] } =
 async function exec(name, script, timeout = 60000) { const r = await api('POST', `/sprites/${name}/exec`, { argv: Array.isArray(script) ? script : ['/bin/sh', '-c', script], timeout_ms: timeout, stream: false }), e = [].concat(r).findLast((x) => x.type === 'exec' || 'exit_status' in x) || {}; if (e.exit_status !== 0) throw new Error(`command failed on ${name}: ${(e.stderr || e.stdout || JSON.stringify(e)).slice(0, 400)}`); return (e.stdout || '').trim(); }
 const provider = (p, role) => ({ ...p, temperature: role === 'check' ? 0 : 0.8 });
 const share = (p, box) => (box ? { ...p, perDay: S.homeCallsPerModel || 12 } : p); // both rooms draw on the same model account
-const config = (box) => ({ addressHeader: 'fly-client-ip', perDay: S.visitorsPerDay, code: S.code, writers: S.writers.map((p) => share(provider(p, 'write'), box)), checkers: S.checkers.map((p) => share(provider(p, 'check'), box)), ...(box ? { box: S.box } : {}) });
+const config = (box) => ({ addressHeader: 'fly-client-ip', perDay: S.visitorsPerDay, code: S.code, site: S.site, writers: S.writers.map((p) => share(provider(p, 'write'), box)), checkers: S.checkers.map((p) => share(provider(p, 'check'), box)), ...(box ? { box: S.box } : {}) });
 
 async function room(name, cents, box) {
   let old = null; try { old = await api('GET', `/sprites/${name}`); } catch (e) { if (e.status !== 404) throw e; }

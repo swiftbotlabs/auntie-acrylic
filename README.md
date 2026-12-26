@@ -3,7 +3,7 @@
 Tell Auntie Acrylic about the worst present you got. She writes the thank-you note **without one lie in it**, and knits the present onto a horrible sweater.
 
 > Dear Brother,
-> Thank you for the half a kilo of loose batteries in a sock.
+> Thank you for half a kilo of loose batteries in a sock.
 > I did not know what to say.
 > Nobody else has one.
 > Every word of this is true.
@@ -32,11 +32,13 @@ Then she goes back to sleep.
 | Who | Does what |
 | --- | --- |
 | First model | Writes sentences. Each one must name the fact it stands on. |
-| Code | Throws out a sentence without a real fact, with a number that is not in it, or with one of the usual polite claims (love, perfect, always wanted, every day, can't wait) unless its fact says so. A list of words, so it catches habits, not every lie. |
-| Second model | Did not write the note. Compares each sentence with its fact and names the words that are not covered. No verdict counts as a no. |
-| Code | Has the last word. If nothing survives, the note is built from your own words. |
+| Code | **Every word that is not grammar must be one you used.** Praise, reasons, numbers and feelings you did not mention do not get through, whatever they are called. "No" stays "no". |
+| Second model | Did not write the note. Looks for your own words twisted: who did it, who laughed, when. No verdict counts as a no. |
+| Code | Has the last word. When a sentence falls, your own sentence takes its place. |
 
-`node tools/lie_test.mjs` measures it with real models: 12 planted lies between 12 true sentences. On 26 December the three checkers we tried (gpt-oss-20b, Qwen 27B, Gemini Flash-Lite) each caught 12 of 12, and kept 11, 10 and 10 of the 12 true ones, so she is rather too strict than too kind. That is a small test, not a guarantee. She can only check a note against what you told her, not whether what you told her is so.
+`node tools/lie_test.mjs` measures it with real models: 24 planted lies between 24 true sentences. On 26 December, with each of the three checkers we tried (gpt-oss-20b, Qwen 27B, Gemini Flash-Lite), 24 of 24 lies were caught, 19 by code and 5 by the model. Of the true sentences 16, 17 and 18 stayed: she would rather repeat your words than trust a paraphrase. It is a small test that we wrote ourselves, not a guarantee. The first version let a model judge praise, and on its first morning online it passed "Nobody else has one, making it a singular find". Nobody had said so. That is why code decides now.
+
+She can only check a note against what you told her, not whether what you told her is so.
 
 No model draws the sweater. A model picks the emoji and the label, and `public/knit.js` turns them into 5,272 stitches, always the same for the same present, in the browser and on the Sprite.
 

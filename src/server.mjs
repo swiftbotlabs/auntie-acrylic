@@ -2,13 +2,13 @@
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
 import { knit } from './agent.mjs'; import { Closed } from './llm.mjs'; import * as budget from './budget.mjs'; import { clean } from './honest.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), env = process.env;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 const HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'cross-origin-opener-policy': 'same-origin' };
-export const LIMITS = { body: 2000, present: 140, giver: 40, truth: 90, truths: 4, perVisitorHour: 8, atOnce: 3, minute: 12, wholeNote: 25000 };
+export const LIMITS = { body: 2000, present: 140, giver: 40, truth: 90, truths: 4, perVisitorHour: 15, atOnce: 3, minute: 12, wholeNote: 25000 };
 
 /** Every file we are willing to serve is read once at the start. Nothing else on the disk can be asked for. */
-function shelf() {
-  const out = new Map(), walk = (dir, url) => { for (const f of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, f.name); if (f.isDirectory()) walk(p, `${url}${f.name}/`); else if (TYPES[path.extname(f.name)]) { const body = fs.readFileSync(p), type = TYPES[path.extname(f.name)]; out.set(url + f.name, { body, type, gz: /text|json|svg/.test(type) ? zlib.gzipSync(body, { level: 9 }) : null }); } } };
+function shelf(site) {
+  const out = new Map(), walk = (dir, url) => { for (const f of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, f.name); if (f.isDirectory()) walk(p, `${url}${f.name}/`); else if (TYPES[path.extname(f.name)]) { const body = f.name === 'index.html' ? Buffer.from(fs.readFileSync(p, 'utf8').replaceAll('%SITE%', site)) : fs.readFileSync(p), type = TYPES[path.extname(f.name)]; out.set(url + f.name, { body, type, gz: /text|json|svg/.test(type) ? zlib.gzipSync(body, { level: 9 }) : null }); } } };
   walk(path.join(root, 'public'), '/'); out.set('/', out.get('/index.html')); out.set('/yarn.json', { body: fs.readFileSync(path.join(root, 'src/yarn.json')), type: TYPES['.json'] }); return out;
 }
 /** Checks and trims what a visitor sent. Returns null when it is not usable. */
@@ -22,7 +22,7 @@ export function order(raw) {
 const read = (req) => new Promise((ok, no) => { let n = 0; const parts = []; req.on('data', (c) => { n += c.length; if (n > LIMITS.body) { no(new Error('big')); req.destroy(); } else parts.push(c); }); req.on('end', () => ok(Buffer.concat(parts).toString('utf8'))); req.on('error', no); });
 
 export function server({ config, examples = [], fetcher, log = () => {} }) {
-  const files = shelf(); let busy = 0;
+  const files = shelf(/^https:\/\/[\w.-]+$/.test(config.site || '') ? config.site : ''); let busy = 0;
   const send = (res, code, type, body, extra = {}) => { res.writeHead(code, { ...HEADERS, 'content-type': type, 'content-length': Buffer.byteLength(body), 'cache-control': 'no-store', ...extra }); res.end(body); };
   const say = (res, code, text) => send(res, code, TYPES['.json'], JSON.stringify({ error: text }));
   const s = http.createServer({ maxHeaderSize: 8192, requestTimeout: 10000, headersTimeout: 8000, connectionsCheckingInterval: 5000 }, async (req, res) => {
