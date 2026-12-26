@@ -1,0 +1,43 @@
+// Puts Auntie on two Sprites. Usage: SPRITES_TOKEN=... node deploy/deploy.mjs deploy/settings.json [--public]
+//   front room  settings.front   the public page. No Box, no way out to the internet except the model connectors.
+//   back room   settings.home    the daily chores with Box. No web address at all.
+// Order matters: spend limits come first, the public switch comes last and only after every check passed.
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), S = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), API = process.env.SPRITES_API || 'https://api.sprites.dev/v1', token = process.env.SPRITES_TOKEN;
+if (!token) { console.error('SPRITES_TOKEN is not set'); process.exit(2); }
+const step = (t) => console.log(new Date().toISOString().slice(11, 19), t);
+async function api(method, p, body, { raw = false, ok = [200, 201, 202, 204] } = {}) {
+  const res = await fetch(API + p, { method, headers: { authorization: 'Bearer ' + token, 'sprites-api-version': '2026-12-01', ...(raw ? { 'content-type': 'application/octet-stream' } : { 'content-type': 'application/json' }) }, body: body === undefined ? undefined : raw ? body : JSON.stringify(body), signal: AbortSignal.timeout(120000) }), text = await res.text();
+  if (!ok.includes(res.status)) throw Object.assign(new Error(`${method} ${p} answered ${res.status}: ${text.slice(0, 300)}`), { status: res.status });
+  const rows = text.trim().split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return { text: l }; } }), bad = rows.find((r) => r.type === 'error'); if (bad) throw new Error(`${method} ${p}: ${JSON.stringify(bad.error).slice(0, 300)}`);
+  return rows.length > 1 ? rows : rows[0] || {};
+}
+async function exec(name, script, timeout = 60000) { const r = await api('POST', `/sprites/${name}/exec`, { argv: ['/bin/sh', '-c', script], timeout_ms: timeout, stream: false }), e = [].concat(r).findLast((x) => x.type === 'exec' || 'exit_status' in x) || {}; if (e.exit_status !== 0) throw new Error(`command failed on ${name}: ${(e.stderr || e.stdout || JSON.stringify(e)).slice(0, 400)}`); return (e.stdout || '').trim(); }
+const provider = (p, role) => ({ ...p, temperature: role === 'check' ? 0 : 0.8 });
+const config = (box) => ({ addressHeader: 'fly-client-ip', perDay: S.visitorsPerDay, writers: S.writers.map((p) => provider(p, 'write')), checkers: S.checkers.map((p) => provider(p, 'check')), ...(box ? { box: S.box } : {}) });
+
+async function room(name, cents, box) {
+  let old = null; try { old = await api('GET', `/sprites/${name}`); } catch (e) { if (e.status !== 404) throw e; }
+  if (!old) { step(`${name}: create, not started`); await api('POST', '/sprites', { name, start: false, config: { max_cpus: 2, max_ram_gb: 2, idle_timeout_ms: 30000 } }); }
+  step(`${name}: spend limit ${cents} cents a month`); await api('PUT', `/sprites/${name}`, { spend_limit: { amount_cents: cents } });
+  const back = await api('GET', `/sprites/${name}`); if (back.spend_limit?.amount_cents !== cents) throw new Error(`${name}: the spend limit was not taken over, stopping here`);
+  step(`${name}: copy the code`); const tar = execFileSync('git', ['-C', root, 'archive', '--format=tar.gz', 'HEAD', 'package.json', 'src', 'public', 'LICENSE'], { maxBuffer: 1 << 26 });
+  await api('PUT', `/sprites/${name}/fs/write?path=/tmp/auntie.tar.gz`, tar, { raw: true }); await api('PUT', `/sprites/${name}/fs/write?path=/tmp/config.json`, Buffer.from(JSON.stringify(config(box), null, 1)), { raw: true });
+  const v = await exec(name, 'set -e; mkdir -p "$HOME/auntie/data"; tar xzf /tmp/auntie.tar.gz -C "$HOME/auntie"; cp /tmp/config.json "$HOME/auntie/config.json"; cd "$HOME/auntie"; node --version; pwd'); const [node, dir] = v.split('\n'); if (Number(node.slice(1).split('.')[0]) < 22) throw new Error(`Node ${node} is too old`); step(`${name}: node ${node} in ${dir}`); return dir;
+}
+const reach = (name, part) => exec(name, `curl -sS -m 15 http://sprite.internal/v1/gateway/list | grep -c '${part}' || true`);
+
+const front = S.front, home = S.home, dirF = await room(front, S.frontCents, false), dirH = S.box ? await room(home, S.homeCents, true) : null;
+step(`${front}: close every way out to the internet`); await api('POST', `/sprites/${front}/policy/network`, { rules: [{ domain: '*', action: 'deny' }] });
+const out = await exec(front, 'curl -sS -m 10 -o /dev/null -w "%{http_code}" https://example.org/ 2>/dev/null || echo blocked'); if (!/blocked|403|000/.test(out)) throw new Error('the front room can still reach the internet');
+for (const p of [...S.writers, ...S.checkers]) { const code = await exec(front, `curl -sS -m 25 -o /dev/null -w "%{http_code}" -X POST '${p.url}' -H 'content-type: application/json' -d '${JSON.stringify({ model: p.model, max_tokens: 20, messages: [{ role: 'user', content: 'Say ok.' }] })}'`); step(`${front}: ${p.name} answers ${code}`); }
+if (S.box) { const seen = await reach(front, S.box.split('/').pop() + '","status":"connected'), direct = await exec(front, `curl -sS -m 15 -o /dev/null -w "%{http_code}" '${S.box}/2.0/folders/0/items' || true`); if (/^2/.test(direct)) throw new Error('the front room can reach Box. Limit the Box connector to the name of the back room first.'); step(`${front}: Box answers ${direct} (${seen}), as it should`); }
+step(`${front}: start the page`); await api('PUT', `/sprites/${front}/services/http`, { endpoint: { port: 8080, protocol: 'http' }, restart: 'always', process: { argv: ['node', `${dirF}/src/server.mjs`], env: { PORT: '8080', AUNTIE_CONFIG: `${dirF}/config.json`, AUNTIE_DATA: `${dirF}/data` } } });
+await new Promise((r) => setTimeout(r, 3000)); const local = await exec(front, 'curl -sS -m 10 -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/'); if (local !== '200') throw new Error(`the page answers ${local}`);
+const try1 = await exec(front, `curl -sS -m 30 -X POST http://127.0.0.1:8080/api/knit -H 'content-type: application/json' -d '{"present":"a singing plastic fish","giver":"Aunt Carol","truths":["It made me laugh"]}'`); if (!/"type":"note"/.test(try1)) throw new Error('no note came out: ' + try1.slice(0, 200)); step(`${front}: a whole note was written and checked`);
+if (S.box) {
+  step(`${home}: first run of the chores`); step(`${home}: ` + (await exec(home, `cd ${dirH} && node src/chores.mjs`, 300000)).split('\n').pop());
+  await api('PUT', `/sprites/${home}/automations/chores`, { when: { type: 'cron', expression: '0 8 * * *', timezone: S.timezone || 'UTC' }, action: { type: 'exec', argv: ['/bin/sh', '-c', `cd ${dirH} && node src/chores.mjs >> data/chores.log 2>&1`], after: 'sleep_if_woken', timeout: 600 } }); step(`${home}: wakes up every day at 8`);
+}
+if (process.argv.includes('--public')) { await api('PUT', `/sprites/${front}`, { url_settings: { auth: 'public' } }); step(`${front}: open to the public`); }
+const f = await api('GET', `/sprites/${front}`); console.log(JSON.stringify({ url: f.url, front_spend: f.spend_limit, home_spend: S.box ? (await api('GET', `/sprites/${home}`)).spend_limit : null }, null, 1));

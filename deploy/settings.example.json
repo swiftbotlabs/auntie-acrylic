@@ -1,0 +1,4 @@
+{ "front": "auntie-acrylic", "home": "auntie-acrylic-home", "frontCents": 160, "homeCents": 25, "visitorsPerDay": 150, "timezone": "UTC",
+  "box": "http://sprite.internal/v1/gateway/box/YOUR-BOX-CONNECTION",
+  "writers": [ { "name": "oss-120b", "url": "http://sprite.internal/v1/gateway/custom_api/YOUR-GROQ-CONNECTION/chat/completions", "model": "openai/gpt-oss-120b", "perDay": 80, "perMinute": 5, "extra": { "reasoning_effort": "low" } } ],
+  "checkers": [ { "name": "oss-20b", "url": "http://sprite.internal/v1/gateway/custom_api/YOUR-GROQ-CONNECTION/chat/completions", "model": "openai/gpt-oss-20b", "perDay": 80, "perMinute": 7, "extra": { "reasoning_effort": "medium" } } ] }
