@@ -17,7 +17,7 @@ export async function verify(items, all, { checkers, not, ...opts }) {
   return { kept, pulled, by };
 }
 
-const thePresent = (p) => p.replace(/^(?:a|an|some|the)\s+/i, 'the ');
+const thePresent = (p) => p.replace(/^(?:a|an|some|the)\s+/i, 'the '); // "half a kilo of batteries" stays as it is
 
 /** emit(type, data) is called as the work goes on. Throws Closed when no model is available. */
 export async function knit(input, { writers, checkers, emit = () => {}, log, fetcher }) {

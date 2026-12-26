@@ -1,0 +1,28 @@
+// Box, through the Sprites connector. The Sprite never holds a Box token: the gateway adds it on the way out.
+// Reading and writing files is all this module can do. It has no delete and no sharing.
+export class Box {
+  constructor(base, fetcher = fetch) { this.base = base.replace(/\/+$/, ''); this.fetcher = fetcher; }
+  async call(path, init = {}, ok = [200, 201]) {
+    const res = await this.fetcher(`${this.base}/${path}`, { ...init, signal: AbortSignal.timeout(20000) });
+    if (!ok.includes(res.status)) { const t = (await res.text().catch(() => '')).slice(0, 200); throw Object.assign(new Error(`Box answered ${res.status} for ${path.split('?')[0]} ${t}`), { status: res.status }); }
+    return res;
+  }
+  async list(folder) {
+    const out = []; for (let offset = 0; offset < 2000; offset += 200) { const d = await (await this.call(`2.0/folders/${folder}/items?fields=id,name,type,size&limit=200&offset=${offset}`)).json(); out.push(...d.entries); if (out.length >= d.total_count || !d.entries.length) break; }
+    return out;
+  }
+  /** Finds a folder by name or makes it. */
+  async folder(parent, name) {
+    const hit = (await this.list(parent)).find((e) => e.type === 'folder' && e.name.toLowerCase() === name.toLowerCase()); if (hit) return hit.id;
+    return (await (await this.call('2.0/folders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, parent: { id: String(parent) } }) })).json()).id;
+  }
+  async read(id, max = 100000) { const res = await this.call(`2.0/files/${id}/content`), b = Buffer.from(await res.arrayBuffer()); if (b.length > max) throw new Error('file too big'); return b.toString('utf8').replace(/^\uFEFF/, ''); }
+  /** Writes a file, or a new version of it when the name is taken. */
+  async write(folder, name, data, type, known) {
+    const id = known === undefined ? (await this.list(folder)).find((e) => e.type === 'file' && e.name === name)?.id : known, form = new FormData();
+    form.append('attributes', JSON.stringify(id ? { name } : { name, parent: { id: String(folder) } })); form.append('file', new Blob([data], { type }), name); // Box wants the attributes first
+    return (await (await this.call(id ? `upload/files/${id}/content` : 'upload/files/content', { method: 'POST', body: form })).json()).entries[0].id;
+  }
+}
+/** A name Box accepts as a file or folder name. */
+export const fileName = (s, max = 60) => String(s).replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, max).trim() || 'Somebody';

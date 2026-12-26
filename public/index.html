@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auntie Acrylic: honest thank-you notes for terrible presents</title>
+<meta name="description" content="Tell Auntie Acrylic about the worst present you got. She writes the thank-you note without one lie in it, and knits the present onto a horrible sweater.">
+<meta name="theme-color" content="#d3122a">
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<div id="lights" aria-hidden="true"></div>
+<header>
+  <h1><canvas id="title" role="img" aria-label="Auntie Acrylic"></canvas></h1>
+  <p class="lead">Tell her about the worst present you got. She writes the thank-you note <b>without one lie in it</b>, and knits the present onto a sweater.</p>
+</header>
+<main>
+  <form id="form" autocomplete="off">
+    <p class="try">In a hurry? Borrow a present:</p>
+    <div id="borrow"></div>
+    <label for="present">What was it?</label>
+    <input id="present" name="present" maxlength="140" required placeholder="a singing plastic fish">
+    <label for="giver">Who is it from?</label>
+    <input id="giver" name="giver" maxlength="40" placeholder="Aunt Carol">
+    <fieldset>
+      <legend>Which of these are true? <small>She only writes what you tick.</small></legend>
+      <div id="truths"></div>
+      <input id="own" maxlength="90" aria-label="Something else that is true" placeholder="Something else that is true">
+    </fieldset>
+    <button id="go" type="submit">Knit it</button>
+    <p id="error" role="alert"></p>
+  </form>
+
+  <section id="result" hidden tabindex="-1" aria-live="polite">
+    <p id="saved" hidden></p>
+    <div id="rack"><canvas id="sweater" role="img"></canvas><canvas id="extras" aria-hidden="true"></canvas></div>
+    <p id="care"></p>
+    <div id="papers">
+      <article id="polite" hidden>
+        <h2>What people usually write</h2>
+        <ul></ul>
+      </article>
+      <article id="note" hidden>
+        <h2>What Auntie lets you send</h2>
+        <div class="card"><p id="dear"></p><div id="lines"></div><p id="bye">Every word of this is true.</p></div>
+        <p class="hint">Tap a sentence to see where it comes from.</p>
+        <details id="caught" hidden><summary></summary><ul></ul></details>
+        <div class="buttons"><button id="copy" type="button">Copy the note</button><button id="save" type="button">Save note and sweater</button><button id="again" type="button" class="quiet">Another present</button></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="about">
+    <h2>She is an agent, not a card shop</h2>
+    <p>Auntie Acrylic lives on a small computer of her own, a Fly.io Sprite, and sleeps there until somebody calls. One model writes. A second model, which did not write it, looks for lies. Plain code has the last word: a sentence without proof does not leave the house.</p>
+    <p>At home she does more. Her owner drops a list of presents into a Box folder. Once a day she wakes up, writes the notes, knits the sweaters, files both under each giver's name, and says who is still waiting for a thank-you.</p>
+    <p><b>What she remembers about you:</b> nothing. Your present, your giver and your note are not stored. She only counts: <span id="counts">no notes yet</span>.</p>
+  </section>
+</main>
+<footer>Presents are knitted from <a href="https://github.com/googlefonts/noto-emoji" rel="noopener">Noto emoji</a>. Made for Fly.io Hack-mas 2026. <a id="code" hidden rel="noopener">Code and pattern</a></footer>
+</body>
+</html>

@@ -1,0 +1,58 @@
+// The public page. Node only, no packages. Visitors get a note and a sweater; nothing they type is stored or logged.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
+import { knit } from './agent.mjs'; import { Closed } from './llm.mjs'; import * as budget from './budget.mjs'; import { clean } from './honest.mjs';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), env = process.env;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
+const HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'cross-origin-opener-policy': 'same-origin' };
+export const LIMITS = { body: 2000, present: 140, giver: 40, truth: 90, truths: 4, perVisitorHour: 8, atOnce: 3, minute: 12 };
+
+/** Every file we are willing to serve is read once at the start. Nothing else on the disk can be asked for. */
+function shelf() {
+  const out = new Map(), walk = (dir, url) => { for (const f of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, f.name); if (f.isDirectory()) walk(p, `${url}${f.name}/`); else if (TYPES[path.extname(f.name)]) { const body = fs.readFileSync(p), type = TYPES[path.extname(f.name)]; out.set(url + f.name, { body, type, gz: /text|json|svg/.test(type) ? zlib.gzipSync(body, { level: 9 }) : null }); } } };
+  walk(path.join(root, 'public'), '/'); out.set('/', out.get('/index.html')); out.set('/yarn.json', { body: fs.readFileSync(path.join(root, 'src/yarn.json')), type: TYPES['.json'] }); return out;
+}
+/** Checks and trims what a visitor sent. Returns null when it is not usable. */
+export function order(raw) {
+  let d; try { d = JSON.parse(raw); } catch { return null; } if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  const present = clean(typeof d.present === 'string' ? d.present : '', LIMITS.present).replace(/[.!?\s]+$/, ''), giver = clean(typeof d.giver === 'string' ? d.giver : '', LIMITS.giver).replace(/[.!?,\s]+$/, '');
+  if (present.length < 3 || !/\p{L}/u.test(present)) return null;
+  const truths = (Array.isArray(d.truths) ? d.truths : []).slice(0, LIMITS.truths).filter((t) => typeof t === 'string').map((t) => clean(t, LIMITS.truth)).filter((t) => t.length > 2);
+  return { present, giver, truths };
+}
+const read = (req) => new Promise((ok, no) => { let n = 0; const parts = []; req.on('data', (c) => { n += c.length; if (n > LIMITS.body) { no(new Error('big')); req.destroy(); } else parts.push(c); }); req.on('end', () => ok(Buffer.concat(parts).toString('utf8'))); req.on('error', no); });
+
+export function server({ config, examples = [], fetcher, log = () => {} }) {
+  const files = shelf(); let busy = 0;
+  const send = (res, code, type, body, extra = {}) => { res.writeHead(code, { ...HEADERS, 'content-type': type, 'content-length': Buffer.byteLength(body), 'cache-control': 'no-store', ...extra }); res.end(body); };
+  const say = (res, code, text) => send(res, code, TYPES['.json'], JSON.stringify({ error: text }));
+  const s = http.createServer({ maxHeaderSize: 8192, requestTimeout: 10000, headersTimeout: 8000 }, async (req, res) => {
+    try {
+      const url = (req.url || '/').split('?')[0];
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        if (url === '/api/shelf') return send(res, 200, TYPES['.json'], JSON.stringify({ totals: budget.totals(), examples }));
+        const f = files.get(url); if (!f) return send(res, 404, TYPES['.txt'], 'Nothing on that hanger, pet.');
+        const gz = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || ''), body = gz ? f.gz : f.body;
+        res.writeHead(200, { ...HEADERS, 'content-type': f.type, 'content-length': body.length, vary: 'accept-encoding', 'cache-control': /woff2/.test(f.type) ? 'public, max-age=604800' : 'public, max-age=60', ...(gz ? { 'content-encoding': 'gzip' } : {}) }); return res.end(req.method === 'HEAD' ? undefined : body);
+      }
+      if (req.method !== 'POST' || url !== '/api/knit') return say(res, 405, 'Auntie does not do that.');
+      if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return say(res, 415, 'JSON, please.');
+      const site = req.headers['sec-fetch-site']; if (site && site !== 'same-origin') return say(res, 403, 'Ask her on her own page.');
+      const o = order(await read(req)); if (!o) return say(res, 400, 'Tell her what the present was, in a few words.');
+      const who = config.addressHeader ? req.headers[config.addressHeader] || 'unknown' : req.socket.remoteAddress;
+      if (!budget.visitor(who, LIMITS.perVisitorHour)) return say(res, 429, 'Her wrists hurt. Come back in an hour, pet.');
+      if (busy >= LIMITS.atOnce || !budget.spend('page', config.perDay || 150, LIMITS.minute)) return say(res, 503, 'closed');
+      busy++; res.writeHead(200, { ...HEADERS, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
+      const emit = (type, data) => { if (!res.destroyed) res.write(JSON.stringify({ type, ...data }) + '\n'); };
+      try { const r = await knit(o, { ...config, emit, log, fetcher }); if (r.note) { budget.total('notes'); budget.total('lies', r.polite.length + r.caught.length); } }
+      catch (e) { log(e instanceof Closed ? 'closed: ' + e.message : 'failed: ' + e.name); emit('closed', {}); }
+      finally { busy--; res.end(); }
+    } catch (e) { log('request: ' + e.message); if (!res.headersSent) say(res, e.message === 'big' ? 413 : 500, 'Dropped a stitch. Try again.'); else res.end(); }
+  });
+  s.maxConnections = 200; s.keepAliveTimeout = 5000; return s;
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const file = env.AUNTIE_CONFIG || path.join(root, 'config.json'), config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  budget.open(env.AUNTIE_DATA || path.join(root, 'data'));
+  let examples = []; try { examples = JSON.parse(fs.readFileSync(path.join(root, 'src/examples.json'), 'utf8')); } catch { /* none saved yet */ }
+  server({ config, examples, log: (m) => console.log(new Date().toISOString(), m) }).listen(Number(env.PORT || 8080), env.HOST || '0.0.0.0', () => console.log('Auntie is in.'));
+}

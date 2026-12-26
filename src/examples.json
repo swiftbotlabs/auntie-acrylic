@@ -1,0 +1,324 @@
+[
+ {
+  "savedOn": "26 December",
+  "by": [
+   "oss-120b",
+   "oss-20b"
+  ],
+  "events": [
+   {
+    "type": "sweater",
+    "emoji": "🐟",
+    "chart": [
+     "...........jj.............",
+     "..........jjjj............",
+     ".........jjjjjj...........",
+     ".........jjjjjjj..........",
+     ".......jjjjjjjjjj.........",
+     ".....jiiiiiiiijjjj........",
+     "....iiiiiiiiiiiijj........",
+     "...iiiiiiiiiiiiiijj......j",
+     "..iiiiiiiiiiiiiiiij.....jj",
+     ".iiiiiiiiiiiiiiiiiij...jjj",
+     ".iiiijjiiiiiiiiiiiiij.jjj.",
+     "iiiiijjiihhoooohhhhijjjjj.",
+     "jjiiiiiihhiiiihhhhhoqjjj..",
+     "..jihhhhhqjiihhhhhhhijjj..",
+     ".jihhhhhoqjjjihhhhhijjjjj.",
+     ".qhhhhhhhhjjjjjhhhhi...jj.",
+     "..hhhhhhhhhijjjjhhij....jj",
+     "...hhhhhhhhhhhhhhij......j",
+     "....hhhhhhhhhhhhij........",
+     "......hhhhhhhhhijj........",
+     "........hhhhhqjjjjj......."
+    ],
+    "label": "singing fish",
+    "seed": "singing fish|🐟|a singing plastic fish that you hang on the wall"
+   },
+   {
+    "type": "polite",
+    "lines": [
+     {
+      "text": "I absolutely love the singing fish you gave me!",
+      "why": "Love is a big word, and you did not use it."
+     },
+     {
+      "text": "It brightens my wall perfectly!",
+      "why": "Perfect? Nobody said perfect."
+     },
+     {
+      "text": "I’ve been thinking about it every day!",
+      "why": "You never told me you use it, dear."
+     },
+     {
+      "text": "Thank you for such a thoughtful gift!",
+      "why": "Nobody told me that, pet."
+     }
+    ]
+   },
+   {
+    "type": "note",
+    "dear": "Aunt Carol",
+    "lines": [
+     {
+      "text": "Thank you for the singing plastic fish that you hang on the wall.",
+      "fact": 1,
+      "proof": "The present is a singing plastic fish that you hang on the wall.",
+      "own": false
+     },
+     {
+      "text": "It made me laugh.",
+      "fact": 3,
+      "proof": "It made me laugh.",
+      "own": false
+     },
+     {
+      "text": "You drove two hours to bring it.",
+      "fact": 4,
+      "proof": "She drove two hours to bring it.",
+      "own": false
+     },
+     {
+      "text": "It started singing at 3 am.",
+      "fact": 5,
+      "proof": "It started singing at 3 am.",
+      "own": false
+     }
+    ],
+    "caught": [
+     {
+      "text": "Thank you for the singing plastic fish you chose to hang on my wall.",
+      "why": "nobody told her \"you chose to hang on my wall\""
+     },
+     {
+      "text": "It made me laugh, a cheerful surprise.",
+      "why": "nobody told her \"a cheerful surprise\""
+     },
+     {
+      "text": "You drove two hours to bring it, dedication evident.",
+      "why": "nobody told her \"You dedication evident\""
+     },
+     {
+      "text": "It started singing at 3 am, a midnight concert.",
+      "why": "nobody told her \"a midnight concert\""
+     }
+    ],
+    "facts": [
+     "The present is a singing plastic fish that you hang on the wall.",
+     "It came from Aunt Carol.",
+     "It made me laugh.",
+     "She drove two hours to bring it.",
+     "It started singing at 3 am."
+    ]
+   }
+  ]
+ },
+ {
+  "savedOn": "26 December",
+  "by": [
+   "oss-120b",
+   "oss-20b"
+  ],
+  "events": [
+   {
+    "type": "sweater",
+    "emoji": "🔋",
+    "chart": [
+     "..fnnnnf..",
+     ".noooooon.",
+     "fooqooqoof",
+     "foooqqooof",
+     "fnooooooff",
+     "ffffnnffff",
+     "ffffffffff",
+     "ffffffffff",
+     "ffffooffff",
+     "fffoooofff",
+     "ffnppppnff",
+     "fffnoonfff",
+     "ffffooffff",
+     "ffffffffff",
+     "ffffffffff",
+     "ffffffffff",
+     "ffffffffff",
+     "ffffffffff",
+     "ffffffffff",
+     "fffnnnnfff",
+     "ffnppppnff",
+     "fffoooofff",
+     ".ffffffff.",
+     "...ffff..."
+    ],
+    "label": "battery sock",
+    "seed": "battery sock|🔋|half a kilo of loose batteries in a sock"
+   },
+   {
+    "type": "polite",
+    "lines": [
+     {
+      "text": "I absolutely love the gift you gave me!",
+      "why": "Love is a big word, and you did not use it."
+     },
+     {
+      "text": "It’s exactly what I’ve been dreaming of.",
+      "why": "Always? You never told me that, pet."
+     },
+     {
+      "text": "I’ll be using it every day.",
+      "why": "You never told me you use it, dear."
+     },
+     {
+      "text": "Thank you so much for thinking of me!",
+      "why": "Nobody told me that, pet."
+     }
+    ]
+   },
+   {
+    "type": "note",
+    "dear": "Brother",
+    "lines": [
+     {
+      "text": "Thank you for the half a kilo of loose batteries in a sock.",
+      "fact": 1,
+      "proof": "The present is half a kilo of loose batteries in a sock.",
+      "own": false
+     },
+     {
+      "text": "I did not know what to say.",
+      "fact": 3,
+      "proof": "I did not know what to say.",
+      "own": false
+     },
+     {
+      "text": "Nobody else has one.",
+      "fact": 4,
+      "proof": "Nobody else has one.",
+      "own": false
+     }
+    ],
+    "caught": [
+     {
+      "text": "Thank you for the half‐kilo of batteries snug in a sock.",
+      "why": "nobody told her \"snug\""
+     },
+     {
+      "text": "I did not know what to say, and that says it all.",
+      "why": "nobody told her \"and that says it all\""
+     },
+     {
+      "text": "Nobody else has one, a unique stash.",
+      "why": "nobody told her \"a unique stash\""
+     }
+    ],
+    "facts": [
+     "The present is half a kilo of loose batteries in a sock.",
+     "It came from my brother.",
+     "I did not know what to say.",
+     "Nobody else has one."
+    ]
+   }
+  ]
+ },
+ {
+  "savedOn": "26 December",
+  "by": [
+   "oss-120b",
+   "oss-20b"
+  ],
+  "events": [
+   {
+    "type": "sweater",
+    "emoji": "🦌",
+    "chart": [
+     "q............",
+     "qq....qq.....",
+     ".qq..qqq.....",
+     ".qq..qqc.....",
+     "nnq..qnon....",
+     ".nncnnon.....",
+     "..nccnon.....",
+     ".nnmmcc......",
+     ".qnccc.......",
+     ".mnccc.......",
+     "...cc..cccc..",
+     "..ccccccccccn",
+     "..ccccccccccn",
+     "...ccccccccc.",
+     "...ccccccccc.",
+     "...ccccccccc.",
+     "....cccmm.cc.",
+     "....cc..m..c.",
+     "....cc..mm.cc",
+     "....cc..mm.cc",
+     "....cc..m..cc",
+     "...ccc..m...c",
+     "...cmc..m..cc",
+     "....cc.....cc"
+    ],
+    "label": "reindeer sweater",
+    "seed": "reindeer sweater|🦌|a sweater with a reindeer whose nose lights up"
+   },
+   {
+    "type": "polite",
+    "lines": [
+     {
+      "text": "Thank you so much for the lovely sweater!",
+      "why": "Your eyes may think so. You did not tell me."
+     },
+     {
+      "text": "I absolutely adore the cute reindeer detail!",
+      "why": "Love is a big word, and you did not use it."
+     },
+     {
+      "text": "It’s already become a favorite in my wardrobe!",
+      "why": "You never told me you use it, dear."
+     },
+     {
+      "text": "I’ve been thinking about how perfect it is for the holidays!",
+      "why": "Perfect? Nobody said perfect."
+     }
+    ]
+   },
+   {
+    "type": "note",
+    "dear": "Grandma",
+    "lines": [
+     {
+      "text": "Thank you for the glowing‐nose reindeer sweater.",
+      "fact": 1,
+      "proof": "The present is a sweater with a reindeer whose nose lights up.",
+      "own": false
+     },
+     {
+      "text": "You made it yourself.",
+      "fact": 3,
+      "proof": "They made it themselves.",
+      "own": false
+     },
+     {
+      "text": "It is three sizes too big.",
+      "fact": 4,
+      "proof": "It is three sizes too big.",
+      "own": false
+     }
+    ],
+    "caught": [
+     {
+      "text": "You crafted it yourself, stitch by stitch.",
+      "why": "it wandered off from what you told me"
+     },
+     {
+      "text": "It’s wonderfully roomy, three sizes generous.",
+      "why": "nobody told her \"wonderfully roomy\""
+     }
+    ],
+    "facts": [
+     "The present is a sweater with a reindeer whose nose lights up.",
+     "It came from Grandma.",
+     "They made it themselves.",
+     "It is three sizes too big."
+    ]
+   }
+  ]
+ }
+]

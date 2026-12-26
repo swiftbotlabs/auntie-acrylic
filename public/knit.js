@@ -25,6 +25,9 @@ export function lines(label) {
   return out.slice(0, 2);
 }
 
+/** A word as rows of 0 and 1, for signs. */
+export const word = (s) => Array.from({ length: 5 }, (_, y) => [...s].map((c) => { const g = FONT[c], w = (g?.length || 10) / 5; return g ? g.slice(y * w, y * w + w) : '0'.repeat(w); }).join('0'));
+
 const PATTERNS = {
   stripes: (x, y, k) => k[Math.floor(y / 3) % 3],
   zigzag: (x, y, k) => k[Math.floor((y + Math.abs((x % 10) - 5)) / 3) % 3],

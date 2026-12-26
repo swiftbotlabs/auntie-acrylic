@@ -44,7 +44,7 @@ const REMARKS = [
   [/\b(every|daily|each|constantly|already|using|wearing|wear|use)\b/i, ['You never told me you use it, dear.', 'I asked what you did with it. I did not hear this.']],
   [/\b(will|can(?:'|’)?t wait|forward|cherish|treasure|forever)\b/i, ['A promise. Those unravel first.', 'I do not knit promises, pet.']],
   [/\b(exactly|perfect|needed|just what)/i, ['Perfect? Nobody said perfect.', 'I went through my notes. No "perfect" in there.']],
-  [/\b(love|ador|delight|thrill|happy|joy|bright)/i, ['Love is a big word, and you did not use it.', 'Your mouth never said that to me, dear.', 'That is a feeling. You gave me none of those.']],
+  [/\b(loved?|love it|ador\w+|delight\w*|thrill\w*|happy|joy|brighten\w*)\b/i, ['Love is a big word, and you did not use it.', 'Your mouth never said that to me, dear.', 'That is a feeling. You gave me none of those.']],
   [/\b(beautiful|gorgeous|lovely|stylish|unique|special|charming|wonderful|fun|amazing)/i, ['Your eyes may think so. You did not tell me.', 'Says who? Not you.']],
 ];
 const REST = ['Nobody told me that, pet.', 'Pure polyester, that one.', 'I cannot find a single true stitch in it.', 'You said no such thing.'];
