@@ -12,7 +12,7 @@ export const toCsv = (rows) => rows.map((r) => r.map(quote).join(',')).join('\r\
 export function gifts(name, text) {
   const out = [], add = (giver, present, truths) => { const g = { giver: clean(giver, 40), present: clean(present, 140).replace(/[.!?\s]+$/, ''), truths: truths.map((t) => clean(t, 90)).filter((t) => t.length > 2).slice(0, 4) }; if (g.giver && g.present.length > 2) out.push(g); };
   if (/\.csv$/i.test(name)) { for (const r of csv(text)) if (!/^(giver|from|who)$/i.test(r[0])) add(r[0], r[1], r.slice(2)); }
-  else for (const raw of text.split(/\r?\n/)) { const line = raw.slice(0, 1000).trim(); const m = line.match(/^\s*(?:[-*•]\s*)?([^:]{1,60}):\s*(.+)$/); if (!m) continue; const [present, ...truths] = m[2].split(/(?<=[.!?])\s+/); add(m[1], present, truths); }
+  else for (const raw of text.split(/\r?\n/)) { const line = raw.slice(0, 1000).trim(); if (line.startsWith('#')) continue; const m = line.match(/^\s*(?:[-*•]\s*)?([^:]{1,60}):\s*(.+)$/); if (!m) continue; const [present, ...truths] = m[2].split(/(?<=[.!?])\s+/); add(m[1], present, truths); }
   return out.slice(0, 200);
 }
 export const key = (g) => `${g.giver}|${g.present}`.toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, ' ').trim();

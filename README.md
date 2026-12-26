@@ -21,7 +21,7 @@ She is a personal agent that lives on [Fly.io Sprites](https://fly.io/sprites), 
 
 **In the back room**, for her owner, through [Box](https://www.box.com):
 
-1. Drop a gift list into the Box folder `Auntie Acrylic/Inbox`: a `gifts.csv` (`Giver,Present,True,True`) or a text file with lines like `Aunt Carol: a singing fish. It made me laugh.`
+1. Drop a gift list into the Box folder `Auntie Acrylic/Inbox`: a `gifts.csv` (`Giver,Present,True,True`) or a text file with lines like `Aunt Carol: a singing fish. It made me laugh.` Lines that start with # are skipped.
 2. Every morning at 8 the Sprite wakes up, writes the notes, knits the sweaters and files both under `Notes`, in a folder with the giver's name.
 3. `Ledger.csv` lists everything. `Who is waiting.txt` says who still has not been thanked, and for how many days. Write `yes` next to a name when the note is sent, and she stops nagging.
 

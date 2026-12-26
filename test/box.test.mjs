@@ -36,3 +36,4 @@ test('givers called Inbox or Ledger.csv, and two mugs from Bob', async () => {
   assert.match(text(b, 'Notes', 'Bob', 'singing fish - note.txt'), /red mug/); assert.match(text(b, 'Notes', 'Bob', 'singing fish 2 - note.txt'), /blue mug/); assert.ok(text(b, 'Notes', 'Inbox', 'singing fish - note.txt'));
 });
 test('a monstrous line is read quickly', () => { const t = Date.now(); gifts('a.txt', ' '.repeat(90000) + '\u2028x'); gifts('a.txt', 'a:' + ' '.repeat(90000) + '\u2028'); assert.ok(Date.now() - t < 200); });
+test('headings are not presents', () => assert.deepEqual(gifts('a.txt', '# My list: 2026\nBob: a mug.').map((g) => g.giver), ['Bob']));
