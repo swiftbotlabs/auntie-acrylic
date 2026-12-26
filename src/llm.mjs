@@ -11,8 +11,18 @@ export async function ask(provider, system, data, { maxTokens = 1400, timeoutMs 
   let out; try { out = JSON.parse(JSON.parse(text).choices[0].message.content); } catch { throw new Error('answer was not JSON'); } // the parser's own message would quote the visitor
   if (!out || typeof out !== 'object') throw new Error('no object'); return out;
 }
-/** Tries each provider in turn, skipping the ones in `not`. Returns { out, by }. */
+const resting = new Map(); // a model that said "enough for now" is left alone for a while
+export const rested = () => resting.clear();
+/** Asks the providers in turn, without waiting long: when one is slow, the next one starts as well, and the first good answer wins. Skips `not`. */
 export async function first(providers, system, data, opts = {}) {
-  let last; for (const p of providers) { if (opts.not === p.name) continue; if (opts.signal?.aborted) break; try { return { out: await ask(p, system, data, opts), by: p.name }; } catch (e) { last = e; opts.log?.(`${p.name}: ${e.message}`); } }
+  const now = Date.now(), able = providers.filter((p) => p.name !== opts.not), queue = [...able.filter((p) => !(resting.get(p.name) > now)), ...able.filter((p) => resting.get(p.name) > now)], stop = new AbortController(), signal = opts.signal ? AbortSignal.any([opts.signal, stop.signal]) : stop.signal, wait = opts.hedgeMs ?? 2500; let last;
+  const running = new Set(); const start = () => { const p = queue.shift(); const t = ask(p, system, data, { ...opts, signal }).then((out) => ({ out, by: p.name }), (e) => { last = e; if (/answered (429|5\d\d)/.test(e.message)) resting.set(p.name, Date.now() + 600000); if (!stop.signal.aborted) opts.log?.(`${p.name}: ${e.message}`); return null; }).finally(() => running.delete(t)); running.add(t); };
+  try {
+    while (queue.length || running.size) {
+      if (opts.signal?.aborted) break; if (!running.size) start();
+      let timer; const got = await Promise.race([...running, ...(queue.length ? [new Promise((r) => { timer = setTimeout(r, wait, 'slow'); })] : [])]); clearTimeout(timer);
+      if (got && got !== 'slow') return got; if (got === 'slow') start();
+    }
+  } finally { stop.abort(); }
   throw last instanceof Closed || !last ? new Closed('every model quota is used up') : new Closed(last.message);
 }

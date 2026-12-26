@@ -1,11 +1,12 @@
-// Puts Auntie on two Sprites. Usage: SPRITES_TOKEN=... node deploy/deploy.mjs deploy/settings.json [--public]
+// Puts Auntie on two Sprites. Usage: SPRITES_TOKEN=... node deploy/deploy.mjs deploy/settings.json [--public] [--live]
+// --live updates a page that is already open: it stays open, and the network policy is checked instead of set again.
 //   front room  settings.front   the public page. No Box, no way out to the internet except the model connectors.
 //   back room   settings.home    the daily chores with Box. No web address at all.
 // Order matters: spend limits come first, the public switch comes last and only after every check passed.
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), S = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), API = process.env.SPRITES_API || 'https://api.sprites.dev/v1', token = process.env.SPRITES_TOKEN;
 if (!token) { console.error('SPRITES_TOKEN is not set'); process.exit(2); }
-const step = (t) => console.log(new Date().toISOString().slice(11, 19), t);
+const live = process.argv.includes('--live'), step = (t) => console.log(new Date().toISOString().slice(11, 19), t);
 async function api(method, p, body, { raw = false, ok = [200, 201, 202, 204] } = {}) {
   const res = await fetch(API + p, { method, headers: { authorization: 'Bearer ' + token, 'sprites-api-version': '2026-12-01', ...(raw ? { 'content-type': 'application/octet-stream' } : { 'content-type': 'application/json' }) }, body: body === undefined ? undefined : raw ? body : JSON.stringify(body), signal: AbortSignal.timeout(120000) }), text = await res.text();
   if (!ok.includes(res.status)) throw Object.assign(new Error(`${method} ${p} answered ${res.status}: ${text.slice(0, 300)}`), { status: res.status });
@@ -19,7 +20,7 @@ const config = (box) => ({ addressHeader: 'fly-client-ip', perDay: S.visitorsPer
 
 async function room(name, cents, box) {
   let old = null; try { old = await api('GET', `/sprites/${name}`); } catch (e) { if (e.status !== 404) throw e; }
-  if (old && !box) { step(`${name}: closed while it is changed`); await api('PUT', `/sprites/${name}`, { url_settings: { auth: 'sprite' } }); }
+  if (live && !old) throw new Error('--live is for Sprites that exist already'); if (old && !box && !live) { step(`${name}: closed while it is changed`); await api('PUT', `/sprites/${name}`, { url_settings: { auth: 'sprite' } }); }
   if (!old) { step(`${name}: create, not started`); await api('POST', '/sprites', { name, start: false, config: { max_cpus: 2, max_ram_gb: 2, idle_timeout_ms: 30000 } }); }
   step(`${name}: spend limit ${cents} cents a month`); await api('PUT', `/sprites/${name}`, { spend_limit: { amount_cents: cents } });
   const back = await api('GET', `/sprites/${name}`); if (back.spend_limit?.amount_cents !== cents) throw new Error(`${name}: the spend limit was not taken over, stopping here`);
@@ -31,8 +32,10 @@ const code = (name, url, more = []) => exec(name, ['curl', '-sS', '-m', '25', '-
 
 const front = S.front, home = S.home, dirF = await room(front, S.frontCents, false), dirH = S.box ? await room(home, S.homeCents, true) : null, OUT = 'https://example.org/';
 // Each check is first shown to be able to succeed, so that a broken check cannot pass for a closed door.
-await api('DELETE', `/sprites/${front}/policy/network`, undefined, { ok: [200, 202, 204, 404] }); const open = await code(front, OUT); if (open !== '200') throw new Error(`the internet check does not work: ${open}`);
-step(`${front}: close every way out to the internet`); await api('POST', `/sprites/${front}/policy/network`, { rules: [{ domain: '*', action: 'deny' }] });
+let open = await code(live ? home : front, OUT); // in a live update the back room shows that the check itself works
+if (!live) { await api('DELETE', `/sprites/${front}/policy/network`, undefined, { ok: [200, 202, 204, 404] }); open = await code(front, OUT); }
+if (open !== '200') throw new Error(`the internet check does not work: ${open}`);
+if (!live) { step(`${front}: close every way out to the internet`); await api('POST', `/sprites/${front}/policy/network`, { rules: [{ domain: '*', action: 'deny' }] }); }
 const policy = await api('GET', `/sprites/${front}/policy/network`); if (!JSON.stringify(policy).includes('"deny"')) throw new Error('the network policy was not taken over');
 const shut = await code(front, OUT); if (/^[23]/.test(shut)) throw new Error('the front room can still reach the internet'); step(`${front}: internet before 200, now ${shut.slice(0, 40)}`);
 let answers = 0; for (const p of [...S.writers, ...S.checkers]) { const c = await code(front, p.url, ['-X', 'POST', '-H', 'content-type: application/json', '-d', JSON.stringify({ model: p.model, max_tokens: 20, messages: [{ role: 'user', content: 'Say ok.' }] })]); if (c === '200') answers++; step(`${front}: ${p.name} answers ${c}`); }
