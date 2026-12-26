@@ -49,7 +49,7 @@ function needles(x, y, t) { const a = Math.sin(t / 60) * 0.05, m = K.WIDTH / 2 +
 function castOn(id) { const x = sw.getContext('2d'); ex.getContext('2d').clearRect(0, 0, ex.width, ex.height); const f = (t) => { if (id !== run || current) return; x.clearRect(0, 0, sw.width, sw.height); needles(x, K.HEIGHT * 0.62, t); if (!still) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
 /* ---- the notes ---- */
-async function politely(lines, id) { const ul = $('polite').querySelector('ul'); ul.replaceChildren(); $('polite').hidden = false; const li = lines.map((l) => { const i = el('li'); i.append(el('s', l.text), el('b', l.why)); ul.append(i); return i; }); for (const i of li) { await wait(480); if (id !== run) return; i.classList.add('out'); } }
+async function politely(lines, id) { const ul = $('polite').querySelector('ul'); ul.replaceChildren(); $('polite').hidden = !lines.length; const li = lines.map((l) => { const i = el('li'); i.append(el('s', l.text), el('b', l.why)); ul.append(i); return i; }); for (const i of li) { await wait(480); if (id !== run) return; i.classList.add('out'); } }
 function honestly(d) {
   $('dear').textContent = `Dear ${d.dear},`; const box = $('lines'); box.replaceChildren();
   for (const l of d.lines) { const b = el('button', l.text); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.append(el('span', `You told her: ${l.proof}`)); b.onclick = () => b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true')); box.append(b); }

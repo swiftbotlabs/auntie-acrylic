@@ -32,12 +32,16 @@ test('a run that is cut off remembers what it finished', async () => {
   await assert.rejects(go(27, { box: new Box('http://gateway/box', dies) })); assert.match(text(b, 'Ledger.csv'), /Ann,a mug,2026-12-27/); assert.equal((await go(28)).done, 1);
 });
 test('givers called Inbox or Ledger.csv, and two mugs from Bob', async () => {
-  const { b, go } = setUp('Inbox: a clock.\nLedger.csv: a vase.\nBob: a red mug.\nBob: a blue mug.', 'x.txt'); assert.equal((await go(27)).done, 4); assert.equal((await go(28)).done, 0);
-  assert.match(text(b, 'Notes', 'Bob', 'singing fish - note.txt'), /red mug/); assert.match(text(b, 'Notes', 'Bob', 'singing fish 2 - note.txt'), /blue mug/); assert.ok(text(b, 'Notes', 'Inbox', 'singing fish - note.txt'));
+  const { b, go } = setUp('Inbox: a clock.\nLedger.csv: a vase.\nBob: a mug, red.\nBob: a mug, blue.', 'x.txt'); assert.equal((await go(27)).done, 4); assert.equal((await go(28)).done, 0);
+  assert.match(text(b, 'Notes', 'Bob', 'mug - note.txt'), /mug, red/); assert.match(text(b, 'Notes', 'Bob', 'mug 2 - note.txt'), /mug, blue/); assert.ok(text(b, 'Notes', 'Inbox', 'clock - note.txt'));
 });
 test('a monstrous line is read quickly', () => { const t = Date.now(); gifts('a.txt', ' '.repeat(90000) + '\u2028x'); gifts('a.txt', 'a:' + ' '.repeat(90000) + '\u2028'); assert.ok(Date.now() - t < 200); });
 test('headings are not presents', () => assert.deepEqual(gifts('a.txt', '# My list: 2026\nBob: a mug.').map((g) => g.giver), ['Bob']));
 test('one run reads, downloads and uploads, and counts each step', async () => {
   const { b, go } = setUp('Bob: a mug.', 'x.txt'), box = new Box('http://gateway/box', b.fetcher); await go(27, { box }); const n = (re) => b.calls.filter((c) => re.test(c)).length;
   assert.deepEqual(box.count, { foldersRead: n(/^GET .*items$/), filesDownloaded: n(/^GET .*content$/), filesUploaded: n(/^POST upload/) }); assert.ok(Object.values(box.count).every((c) => c > 0));
+});
+test('a year that nobody mentioned reaches neither a file name nor any file in Box', async () => {
+  const { b, go } = setUp('Cousin Mia: a calendar for last year. It made me laugh. She signed every page.', 'x.txt'); await go(27, { fetcher: models({ writer: writes([], { label: '2022 CALENDAR', emoji: '📅' }), judge: trusting }) });
+  const names = [...b.items.values()].map((i) => i.name); assert.ok(names.includes('calendar for last year - note.txt') && names.includes('calendar for last year - sweater.png'), names.join()); assert.ok(!names.some((n) => /2022/.test(n))); for (const i of b.items.values()) if (/\.(txt|csv)$/.test(i.name)) assert.ok(!i.data.toString().includes('2022'), i.name);
 });

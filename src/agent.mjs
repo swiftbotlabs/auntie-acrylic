@@ -1,5 +1,7 @@
 // The loop: draft, pull the lies out, check every sentence that is left, give up on the ones that cannot be proved.
-import { WRITER, CHECKER } from './prompts.mjs'; import { Closed, first } from './llm.mjs'; import { clean, facts, greeting, addresses, habit, flips, intrudes, newWords, receipt, remarks, same, supported, tidy, touches, toYou } from './honest.mjs'; import { chartFor } from './sweater.mjs';
+import { WRITER, CHECKER } from './prompts.mjs'; import { Closed, first } from './llm.mjs'; import { clean, facts, greeting, addresses, habit, flips, intrudes, label as name, newWords, receipt, remarks, same, rude, supported, tidy, touches, toYou } from './honest.mjs'; import { chartFor, fits } from './sweater.mjs';
+const NO = 'She would rather not knit that one, pet. Tell her about another present.'; // by hand: nothing a model says goes out unchecked
+const refuses = (out) => !!out.no && !arr(out.honest, 1).length;
 const arr = (x, n) => (Array.isArray(x) ? x.slice(0, n) : []);
 
 /** Checks {text, fact} items: code first, then a second model that did not write them. */
@@ -16,7 +18,7 @@ export async function verify(items, all, { checkers, not, giver = '', ...opts })
   catch (e) { if (e instanceof Closed) return { kept, pulled, by: null, alone: true }; throw e; } // nobody free to check: only the visitor's own sentences may go out
   const { out, by } = got;
   const verdict = new Map(arr(out.checks, 20).map((c) => [Number(c?.n), c]));
-  open.forEach((o, i) => { const c = verdict.get(i + 1), extra = clean(c?.extra, 90); if (c && c.ok === true && !extra) kept.push(o); else pulled.push({ ...o, model: true, why: extra ? `nobody told her "${extra}"` : 'the checker was not convinced' }); });
+  open.forEach((o, i) => { const c = verdict.get(i + 1), extra = clean(c?.extra, 90); if (c && c.ok === true && !extra) kept.push(o); else pulled.push({ ...o, model: true, why: extra && !newWords(extra, o.text).length ? `the second reader did not believe "${extra}"` : 'the second reader was not convinced' }); });
   return { kept, pulled, by };
 }
 
@@ -26,11 +28,15 @@ const thePresent = (p) => p.replace(/^(?:a|an|some|the)\s+/i, 'the '); // "half 
 /** emit(type, data) is called as the work goes on. Throws Closed when no model is available. */
 export async function knit(input, { writers, checkers, emit = () => {}, log, fetcher, signal }) {
   const all = facts(input), opts = { log, fetcher, signal };
-  const { out, by } = await first(writers, WRITER, { facts: all.map((f, i) => `${i + 1}. ${f}`) }, opts);
-  if (out.no) { emit('no', { text: clean(out.no, 160) || 'That is not a present, pet.' }); return { no: true }; }
-  const label = clean(out.label, 24).replace(/[^\p{L}\p{N}!?&' -]/gu, '') || clean(input.present, 16), art = chartFor(out.emoji);
+  const data = { facts: all.map((f, i) => `${i + 1}. ${f}`) }; let { out, by } = await first(writers, WRITER, data, opts);
+  if (refuses(out)) { // now and then a model says no to a harmless present, so a second one is asked, unless there is a rude word in it
+    log?.(`${by}: would not write this one`);
+    if (!rude(all.join(' '), '')) try { const other = await first(writers, WRITER, data, { ...opts, not: by }); if (refuses(other.out)) log?.(`${other.by}: would not write it either`); else ({ out, by } = other); } catch (e) { if (!(e instanceof Closed)) throw e; }
+  }
+  if (refuses(out)) { emit('no', { text: NO }); return { no: true }; }
+  const label = name(out.label, input.present, fits), art = chartFor(out.emoji);
   const said = arr(out.polite, 4).map((p) => clean(p?.text ?? p, 200)).filter((t) => t && !/^thank(?:s| you)\b[^,;!]*$/i.test(t)) // a bare thank-you is no lie
-    .filter((t) => !supported(t, all)); // and what the visitor did say is none either
+    .filter((t) => !supported(t, all) && !rude(t, all.join(' '))); // and what the visitor did say is none either
   const why = remarks(said, all.slice(2)), polite = said.map((text, i) => ({ text, why: why[i] }));
   emit('sweater', { ...art, label, seed: `${label}|${art.emoji}|${input.present}` });
   emit('polite', { lines: polite });

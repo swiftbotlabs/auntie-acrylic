@@ -19,18 +19,20 @@ const HABITS = [
 ];
 const ABUSE = /\b(?:fat|ugly|stupid|idiot|moron|cow|pig|bitch|bastard|slut|whore|cunt|shit\w*|fuck\w*|arse\w*|asshole|dick|cock|kill|die|dead|hate[ds]?|smell[sy]?|stink\w*|stole|steal|loser|disgust\w*)\b/i;
 const NUMBERS = 'two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million dozen half twice'.split(' ');
+/** Rude, and not a word the visitor used. */
+export const rude = (sentence, known) => { const m = sentence.match(ABUSE); return m && !known.toLowerCase().includes(m[0].toLowerCase()) ? m[0] : ''; };
 const holds = (need, m, fact) => (need ? need.test(fact) : fact.toLowerCase().includes(m.toLowerCase())) && !NOT.test(fact);
 /** Returns the reason why a sentence breaks a hard rule, or ''. Everything it says must be in the fact it stands on. */
 export function habit(sentence, fact, present = '') {
   const known = `${present} ${fact}`;
   for (const [re, need] of HABITS) { const m = sentence.match(re); if (m && !holds(need, m[0], fact)) return `"${m[0]}" is not in the facts`; }
-  const rude = sentence.match(ABUSE); if (rude && !known.toLowerCase().includes(rude[0].toLowerCase())) return `"${rude[0]}" is not in the facts`;
+  const bad = rude(sentence, known); if (bad) return `"${bad}" is not in the facts`;
   for (const n of sentence.match(/\d+/g) || []) if (!(known.match(/\d+/g) || []).includes(n)) return `the number ${n} is not in the facts`;
   const w = new Set(words(known)); for (const n of words(sentence)) if (NUMBERS.includes(n) && !w.has(n)) return `"${n}" is not in the facts`;
   return '';
 }
 /** True when the visitor did say so: then the usual polite sentence is no lie, and Auntie must not call it one. */
-export const supported = (sentence, all) => HABITS.some(([re, need]) => { const m = sentence.match(re); return m && all.slice(2).some((f) => holds(need, m[0], f)); });
+export const supported = (sentence, all) => HABITS.some(([re, need]) => { const m = sentence.match(re); return m && all.slice(2).some((f) => holds(need, m[0], f)); }) || all.some((f) => !newWords(sentence, f, all[0]).length && !flips(sentence, f));
 /** A sentence needs a receipt: the number of a fact that exists. */
 export const receipt = (item, allFacts) => { const n = Number(item?.fact); return Number.isInteger(n) && n >= 1 && n <= allFacts.length ? n : 0; };
 /** Does the text share at least one real word with the fact it points at? */
@@ -87,3 +89,31 @@ const ME = /\b(?:i|me|my|mine|myself|i(?:'|’)\w+)\b/i;
 export const intrudes = (sentence, fact) => ME.test(sentence) && !ME.test(fact);
 /** "the half a kilo" is no English. */
 export const tidy = (s) => s.replace(/\bthe (?=(?:half an?|an?|some|my|your|one of)\b)/gi, '').replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+
+// The name of the present, for the sweater, for file names and for screen readers. A model may suggest one; code decides.
+const LEAD = new Set('a an the some my our your his her their this that these those one of'.split(' '));
+const STOP = new Set('for that which who whose with without in on from to and or by at as about like into under over near because but so than when where while is are was were be has have had does did can says say saying reads reading shaped made called named it its he she they i you we'.split(' '));
+const MEASURE = new Set('kilo kilos kg gram grams g pound pounds lb litre litres liter liters dozen pair pairs box boxes bag bags pack packs packet packets set bunch bottle bottles jar jars tin tins can cans lot lots load pile heap handful piece pieces roll rolls stack'.split(' '));
+const KEEP = new Set('fake toy pretend imitation replica artificial mock faux empty half broken'.split(' ')); // a toy car is not a car
+const number = (w) => /\p{N}/u.test(w) || NUMBERS.includes(w), low = (l) => l.map((w) => w.toLowerCase());
+const spell = (s) => clean(s, 200).replace(/[‘’]/g, "'").match(/[\p{L}\p{M}\p{N}]+(?:['-][\p{L}\p{M}\p{N}]+)*/gu) || [];
+/** What the present is, in the visitor's own words: "half a kilo of loose batteries in a sock" is "loose batteries". */
+function thing(present) {
+  let w = spell(clean(present, 200).split(/[,;:.!?()"“”–—]/).find((p) => /\p{L}/u.test(p)) || '');
+  for (;;) {
+    while (w.length && LEAD.has(w[0].toLowerCase())) w = w.slice(1);
+    let i = w.findIndex((x, n) => n && (x.toLowerCase() === 'of' || STOP.has(x.toLowerCase()))); if (i < 0) i = w.length;
+    const amount = low(w.slice(0, i)); if (w[i]?.toLowerCase() === 'of' && w[i + 1] && amount.some((x) => MEASURE.has(x)) && amount.every((x) => MEASURE.has(x) || LEAD.has(x) || x === 'half' || number(x))) { w = w.slice(i + 1); continue; }
+    return { name: w.slice(0, i), whole: w };
+  }
+}
+/** A label may use only words of the present, must name the thing itself, and never makes up a number. `fits` says whether it can be knitted whole. */
+export function label(wanted, present, fits = () => true) {
+  const { name, whole } = thing(present), known = low(name), head = known.at(-1), must = known.filter((w) => KEEP.has(w) || NOT.test(w));
+  const looks = clean(present, 200).match(/\b(?:says|saying|reads|reading|shaped like|looks like|look like)\b\s*(.+)$/i)?.[1] || '', extra = NOT.test(looks) || /\bnothing\b/i.test(looks) ? [] : low(spell(looks)).filter((w) => !number(w) && !GRAMMAR.has(w));
+  const w = spell(wanted), l = low(w), mine = l.filter((x) => known.includes(x)), order = mine.map((x) => known.indexOf(x));
+  if (head && l.at(-1) === head && new Set(l).size === l.length && l.every((x) => known.includes(x) || extra.includes(x)) && order.every((n, i) => !i || n > order[i - 1]) && must.every((x) => l.includes(x)) && fits(w.join(' '))) return w.join(' ');
+  if (head && fits(whole.join(' '))) return whole.join(' '); // word for word: "calendar for last year"
+  for (let i = 0; i < name.length; i++) if (must.every((x) => known.indexOf(x) >= i) && fits(name.slice(i).join(' '))) return name.slice(i).join(' ');
+  return 'present'; // true of every one of them
+}

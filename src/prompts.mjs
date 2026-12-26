@@ -16,7 +16,7 @@ Return one JSON object with these keys.
 - Write the way a person writes by hand. Avoid the words unique, unforgettable, certainly, appreciate, effort, gesture, truly.
 
 "emoji": 1 or 2 single emoji that show the present best, main object first.
-"label": the present in 1 to 3 plain words, at most 16 letters.
+"label": the present in 1 to 3 words, at most 16 letters. Use only words that fact 1 uses, and end with the thing itself. No numbers.
 
 If the facts do not describe a present, or are hateful, sexual or about hurting someone, return only {"no": "<Auntie's short, friendly refusal>"}.
 

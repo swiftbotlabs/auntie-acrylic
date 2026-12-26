@@ -44,7 +44,9 @@ Then she goes back to sleep.
 
 She can only check a note against what you told her, not whether what you told her is so.
 
-No model draws the sweater. A model picks the emoji and the label, and `public/knit.js` turns them into 5,272 stitches, always the same for the same present, in the browser and on the Sprite.
+No model draws the sweater. `public/knit.js` turns an emoji and a label into 5,272 stitches, always the same for the same present, in the browser and on the Sprite. A model may suggest the label, but code only knits it when it names the present in your own words. We learned that on 26 December, too: the note was checked and the label was not, and "a calendar for last year" came back as "2022 CALENDAR". Nobody had told her a year. Now everything a model returns goes through code before anybody sees it, and refusals are written by hand.
+
+One thing is still left to a model: which of the 1,090 pictures suits your present. It can pick an odd one, but never one with a date on it.
 
 ## Two Sprites and no keys
 
