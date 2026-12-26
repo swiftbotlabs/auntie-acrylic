@@ -2,9 +2,11 @@
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
 let file = null, state = null; const minute = new Map();
 const today = () => new Date().toISOString().slice(0, 10);
-export function open(dir) { fs.mkdirSync(dir, { recursive: true }); file = path.join(dir, 'counters.json'); try { state = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { state = null; } fresh(); }
-function fresh() { if (!state || typeof state.total !== 'object') state = { day: today(), used: {}, total: { notes: 0, lies: 0, sent: 0 } }; if (state.day !== today()) { state.day = today(); state.used = {}; } }
-function save() { if (!file) return; const t = file + '.tmp'; fs.writeFileSync(t, JSON.stringify(state)); fs.renameSync(t, file); }
+export function open(dir) { fs.mkdirSync(dir, { recursive: true }); file = path.join(dir, 'counters.json'); state = null; fresh(); }
+function fresh() { // read again every time: the page and the daily chores share this file
+  if (file) try { state = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first start */ }
+  if (!state || typeof state.total !== 'object') state = { day: today(), used: {}, total: { notes: 0, lies: 0, sent: 0 } }; if (state.day !== today()) { state.day = today(); state.used = {}; } }
+function save() { if (!file) return; const t = `${file}.${process.pid}.tmp`; fs.writeFileSync(t, JSON.stringify(state)); fs.renameSync(t, file); }
 /** Takes one unit from a daily and a per-minute allowance. False when either is used up. */
 export function spend(name, perDay = 50, perMinute = 6) {
   fresh(); const now = Date.now(), m = (minute.get(name) || []).filter((t) => now - t < 60000);

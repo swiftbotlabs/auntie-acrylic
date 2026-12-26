@@ -20,7 +20,7 @@ export const HEAD = ['Giver', 'Present', 'Note written', 'Thanked (write yes)'];
 export function openLedger(text) { return (text ? csv(text) : []).filter((r) => r[0] !== HEAD[0]).map((r) => ({ giver: r[0].replace(/^'(?=[=+\-@])/, ''), present: (r[1] || '').replace(/^'(?=[=+\-@])/, ''), written: r[2] || '', thanked: /^(y|yes|x|done|true|sent)\b/i.test(r[3] || '') })); }
 export const closeLedger = (rows) => toCsv([HEAD, ...rows.map((r) => [r.giver, r.present, r.written, r.thanked ? 'yes' : ''])]);
 export function waiting(rows, now = new Date()) {
-  const open = rows.filter((r) => !r.thanked), days = (d) => Math.max(0, Math.floor((now - new Date(d + 'T00:00:00Z')) / 86400000)); if (!open.length) return 'Everybody has been thanked. Put the kettle on.\n';
+  const open = rows.filter((r) => !r.thanked && r.written !== 'refused'), days = (d) => Math.max(0, Math.floor((now - new Date(d + 'T00:00:00Z')) / 86400000)); if (!open.length) return 'Everybody has been thanked. Put the kettle on.\n';
   const lines = open.map((r) => { const n = days(r.written); return `- ${r.giver}, for ${r.present}: the note has been ready ${n === 0 ? 'since today' : n === 1 ? 'for 1 day' : `for ${n} days`}.`; });
   return `Still waiting for a thank-you:\n\n${lines.join('\n')}\n\nThe notes are in the folders with their names. When one is sent, write yes next to it in Ledger.csv.\n`;
 }
