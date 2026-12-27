@@ -61,6 +61,16 @@ One thing is still left to a model: which of the 1,090 pictures suits your prese
 
 More in [SECURITY.md](SECURITY.md).
 
+## What a visitor wrote
+
+thisyearnofear tested her on the Fly.io forum with a real present, "a half-scented candle, clearly regifted" from a sister-in-law:
+
+> She kept my own words even when they were socially lethal — which is precisely what the design says she does.
+
+> Most products would hide the scaffolding. Here the scaffolding is the product.
+
+[The whole post](https://community.fly.io/t/29428/2), 27 December 2026. They make [Doorknock](https://community.fly.io/t/29426), meeting notes that can't invent decisions, and we had tested theirs the day before.
+
 ## Run it
 
 Node 22 or later. There is nothing to install.
