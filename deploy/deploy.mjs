@@ -3,24 +3,16 @@
 //   front room  settings.front   the public page. No Box, no way out to the internet except the model connectors.
 //   back room   settings.home    the daily chores with Box. No web address at all.
 // Order matters: spend limits come first, the public switch comes last and only after every check passed.
-import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), S = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), API = process.env.SPRITES_API || 'https://api.sprites.dev/v1', token = process.env.SPRITES_TOKEN;
-if (!token) { console.error('SPRITES_TOKEN is not set'); process.exit(2); }
-const live = process.argv.includes('--live'), step = (t) => console.log(new Date().toISOString().slice(11, 19), t);
-async function api(method, p, body, { raw = false, ok = [200, 201, 202, 204] } = {}) {
-  const res = await fetch(API + p, { method, headers: { authorization: 'Bearer ' + token, 'sprites-api-version': '2026-12-01', ...(raw ? { 'content-type': 'application/octet-stream' } : { 'content-type': 'application/json' }) }, body: body === undefined ? undefined : raw ? body : JSON.stringify(body), signal: AbortSignal.timeout(120000) }), text = await res.text();
-  if (!ok.includes(res.status)) throw Object.assign(new Error(`${method} ${p} answered ${res.status}: ${text.slice(0, 300)}`), { status: res.status });
-  const rows = text.trim().split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return { text: l }; } }), bad = rows.find((r) => r.type === 'error'); if (bad) throw new Error(`${method} ${p}: ${JSON.stringify(bad.error).slice(0, 300)}`);
-  return rows.length > 1 ? rows : rows[0] || {};
-}
-async function exec(name, script, timeout = 60000) { const r = await api('POST', `/sprites/${name}/exec`, { argv: Array.isArray(script) ? script : ['/bin/sh', '-c', script], timeout_ms: timeout, stream: false }), e = [].concat(r).findLast((x) => x.type === 'exec' || 'exit_status' in x) || {}; if (e.exit_status !== 0) throw new Error(`command failed on ${name}: ${(e.stderr || e.stdout || JSON.stringify(e)).slice(0, 400)}`); return (e.stdout || '').trim(); }
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { api, exec, step } from './api.mjs'; import { carry } from './carry.mjs'; import { fileURLToPath } from 'node:url';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), S = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const live = process.argv.includes('--live');
 const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' }).trim();
 // The page tells which version it runs. It reads this once, when it starts, so an old program that was never restarted gives itself away.
 const VERSION = `${git('rev-parse', '--short', 'HEAD')}-${createHash('sha256').update(JSON.stringify(S)).digest('hex').slice(0, 8)}`;
 if (git('status', '--porcelain', '--untracked-files=no')) step('CAREFUL: there are changes that are not committed. Only the last commit is sent.');
 const provider = (p, role) => ({ ...p, temperature: role === 'check' ? 0 : 0.8 });
 const share = (p, box) => (box ? { ...p, perDay: S.homeCallsPerModel || 12 } : p); // both rooms draw on the same model account
-const config = (box) => ({ version: VERSION, addressHeader: 'fly-client-ip', perDay: S.visitorsPerDay, code: S.code, site: S.site, writers: S.writers.map((p) => share(provider(p, 'write'), box)), checkers: S.checkers.map((p) => share(provider(p, 'check'), box)), ...(box ? { box: S.box } : {}) });
+const config = (box) => ({ version: VERSION, showSample: S.showSample === true, addressHeader: 'fly-client-ip', perDay: S.visitorsPerDay, code: S.code, site: S.site, writers: S.writers.map((p) => share(provider(p, 'write'), box)), checkers: S.checkers.map((p) => share(provider(p, 'check'), box)), ...(box ? { box: S.box, presentsPerRound: S.homePresentsPerDay || 10 } : {}) });
 
 async function room(name, cents, box) {
   let old = null; try { old = await api('GET', `/sprites/${name}`); } catch (e) { if (e.status !== 404) throw e; }
@@ -54,7 +46,8 @@ const local = await exec(front, 'curl -sS -m 10 -o /dev/null -w "%{http_code}" h
 const try1 = await exec(front, `curl -sS -m 30 -X POST http://127.0.0.1:8080/api/knit -H 'content-type: application/json' -d '{"present":"a singing plastic fish","giver":"Aunt Carol","truths":["It made me laugh"]}'`); if (!/"type":"note"/.test(try1)) throw new Error('no note came out: ' + try1.slice(0, 200)); step(`${front}: a whole note was written and checked`);
 if (S.box) {
   step(`${home}: first run of the chores`); step(`${home}: ` + (await exec(home, `cd ${dirH} && node src/chores.mjs`, 300000)).split('\n').pop());
-  await api('PUT', `/sprites/${home}/automations/chores`, { when: { type: 'cron', expression: '0 8 * * *', timezone: S.timezone || 'UTC' }, action: { type: 'exec', argv: ['/bin/sh', '-c', `cd ${dirH} && node src/chores.mjs >> data/chores.log 2>&1`], after: 'sleep_if_woken', timeout: 600 } }); step(`${home}: wakes up every day at 8`);
+  await api('PUT', `/sprites/${home}/automations/chores`, { when: { type: 'cron', expression: '0 8 * * *', timezone: S.timezone || 'UTC' }, action: { type: 'exec', argv: ['/bin/sh', '-c', `cd ${dirH} && AUNTIE_BY=automation node src/chores.mjs >> data/chores.log 2>&1`], after: 'sleep_if_woken', timeout: 600 } }); step(`${home}: wakes up every day at 8`);
+  if (S.showSample) await carry(S);
 }
 if (process.argv.includes('--public')) { await api('PUT', `/sprites/${front}`, { url_settings: { auth: 'public' } }); step(`${front}: open to the public`); }
 const f = await api('GET', `/sprites/${front}`);

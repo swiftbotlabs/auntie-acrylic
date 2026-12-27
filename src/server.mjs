@@ -1,6 +1,6 @@
 // The public page. Node only, no packages. Visitors get a note and a sweater; nothing they type is stored or logged.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
-import { knit } from './agent.mjs'; import { Closed } from './llm.mjs'; import * as budget from './budget.mjs'; import { clean } from './honest.mjs';
+import { knit } from './agent.mjs'; import { Closed } from './llm.mjs'; import * as budget from './budget.mjs'; import { clean } from './honest.mjs'; import { load } from './morning.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), env = process.env;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 const HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'cross-origin-opener-policy': 'same-origin' };
@@ -21,7 +21,9 @@ export function order(raw) {
 }
 const read = (req) => new Promise((ok, no) => { let n = 0; const parts = []; req.on('data', (c) => { n += c.length; if (n > LIMITS.body) { no(new Error('big')); req.destroy(); } else parts.push(c); }); req.on('end', () => ok(Buffer.concat(parts).toString('utf8'))); req.on('error', no); });
 
-export function server({ config, examples = [], fetcher, log = () => {} }) {
+export function server({ config, examples = [], fetcher, log = () => {}, data = '' }) {
+  let copy = null, copied = 0; // the copy of her last round, read from the disk at most every 20 seconds
+  const morning = () => { if (!config.showSample) return { state: 'off' }; if (!copy || Date.now() - copied > 20000) { copied = Date.now(); copy = load(data) || { state: 'unreadable' }; } return copy; };
   const files = shelf(/^https:\/\/[\w.-]+$/.test(config.site || '') ? config.site : ''); let busy = 0;
   const send = (res, code, type, body, extra = {}) => { res.writeHead(code, { ...HEADERS, 'content-type': type, 'content-length': Buffer.byteLength(body), 'cache-control': 'no-store', ...extra }); res.end(body); };
   const say = (res, code, text) => send(res, code, TYPES['.json'], JSON.stringify({ error: text }));
@@ -30,6 +32,7 @@ export function server({ config, examples = [], fetcher, log = () => {} }) {
       const url = (req.url || '/').split('?')[0];
       if (req.method === 'GET' || req.method === 'HEAD') {
         if (url === '/api/shelf') return send(res, 200, TYPES['.json'], JSON.stringify({ totals: budget.totals(), version: config.version, examples, code: /^https:\/\/(?:github|gitlab)\.com\/[\w.\/-]+$/.test(config.code || '') ? config.code : undefined }));
+        if (url === '/api/morning') return send(res, 200, TYPES['.json'], JSON.stringify(morning()));
         const f = files.get(url); if (!f) return send(res, 404, TYPES['.txt'], 'Nothing on that hanger, pet.');
         const gz = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || ''), body = gz ? f.gz : f.body;
         res.writeHead(200, { ...HEADERS, 'content-type': f.type, 'content-length': body.length, vary: 'accept-encoding', 'cache-control': /woff2/.test(f.type) ? 'public, max-age=604800' : 'public, max-age=60', ...(gz ? { 'content-encoding': 'gzip' } : {}) }); return res.end(req.method === 'HEAD' ? undefined : body);
@@ -53,7 +56,7 @@ export function server({ config, examples = [], fetcher, log = () => {} }) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = env.AUNTIE_CONFIG || path.join(root, 'config.json'), config = JSON.parse(fs.readFileSync(file, 'utf8'));
-  budget.open(env.AUNTIE_DATA || path.join(root, 'data'));
+  const data = env.AUNTIE_DATA || path.join(root, 'data'); budget.open(data);
   let examples = []; try { examples = JSON.parse(fs.readFileSync(path.join(root, 'src/examples.json'), 'utf8')); } catch { /* none saved yet */ }
-  server({ config, examples, log: (m) => console.log(new Date().toISOString(), m) }).listen(Number(env.PORT || 8080), env.HOST || '0.0.0.0', () => console.log('Auntie is in.'));
+  server({ config, examples, data, log: (m) => console.log(new Date().toISOString(), m) }).listen(Number(env.PORT || 8080), env.HOST || '0.0.0.0', () => console.log('Auntie is in.'));
 }

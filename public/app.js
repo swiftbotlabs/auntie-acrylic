@@ -1,4 +1,4 @@
-import * as K from '/knit.js';
+import * as K from '/knit.js'; import { roundText } from '/round.js';
 const $ = (id) => document.getElementById(id), el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = (ms) => new Promise((r) => setTimeout(r, still ? 0 : ms));
 const TRUE = ['It made me laugh', 'I did not know what to say', 'They made it themselves', 'They came a long way to bring it', 'Nobody else has one', 'It is the first one I ever had'];
@@ -94,7 +94,19 @@ $('save').onclick = async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'thank-you.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 async function counts() { try { shelf = await (await fetch('/api/shelf')).json(); const { notes = 0, lies = 0 } = shelf.totals; if (shelf.code) { $('code').href = shelf.code; $('code').hidden = false; } if (notes) $('counts').textContent = `${notes} ${notes === 1 ? 'note' : 'notes'} written, ${lies} lies pulled out`; } catch { /* the page works without it */ } }
+
+/* ---- her last round in Box: a saved copy, read-only. This page has no way to reach Box. ---- */
+async function morning() {
+  const box = $('morning'), when = $('m-when'); let m; try { const r = await fetch('/api/morning', { signal: AbortSignal.timeout(15000) }); m = await r.json(); if (!r.ok) throw 0; } catch { m = { state: 'unreadable' }; }
+  if (m.state === 'off') return; box.hidden = false; if (!m.at) { when.textContent = 'The copy of her last round cannot be read just now. Everything else on this page works without it.'; return; }
+  $('m-sample').hidden = false; const words = roundText(m, Date.now()); when.textContent = words.when; $('m-foot').textContent = words.foot;
+  const items = m.latest?.items || [], fresh = items.slice(-3).reverse(); if (items.length > 3) $('m-foot').prepend(`${items.length - 3} more notes from that round are not shown. `);
+  $('m-notes').replaceChildren(...fresh.map((n) => { const d = el('div', '', 'filed'), c = document.createElement('canvas'), card = el('div', '', 'card'); card.append(el('p', `Dear ${n.dear},`), ...n.lines.map((l) => el('p', l)), el('p', 'Every word of this is true.')); if (n.sweater) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', `The sweater for ${n.giver}, with ${n.sweater.label} on the front.`); c.width = K.WIDTH; c.height = K.HEIGHT; paintWhenSeen(c, n.sweater); d.append(c); } d.append(card, el('p', `In Box, in the folder Notes / ${n.giver}: ${n.files.join(' and ')}`, 'where')); return d; }));
+  const w = m.waiting, ul = $('m-waiting').querySelector('ul'); $('m-waiting').hidden = !w.length; const days = (d) => Math.max(0, Math.floor((Date.parse(m.at) - Date.parse(d + 'T00:00:00Z')) / 864e5));
+  ul.replaceChildren(...w.slice(0, 3).map((p) => { const n = days(p.since); return el('li', `${p.giver}, for ${p.present} (${n ? `${n} ${n === 1 ? 'day' : 'days'}` : 'new'})`); }), ...(w.length > 3 ? [el('li', `and ${w.length - 3} more`)] : []));
+}
+function paintWhenSeen(c, s) { const o = new IntersectionObserver((e) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); const p = K.plan({ ...s, yarn }), b = K.paint(p, yarn); K.pompoms(p, yarn, b); K.leds(p, b); K.eyes(p, b); c.getContext('2d').putImageData(new ImageData(b, K.WIDTH, K.HEIGHT), 0, 0); }, { rootMargin: '200px' }); o.observe(c); }
 // Somebody who is still filling in the form should not find her asleep when they press the button.
 let poked = Date.now(); $('form').addEventListener('input', () => { if (Date.now() - poked > 20000) { poked = Date.now(); counts(); } }); $('form').addEventListener('focusin', () => { if (Date.now() - poked > 20000) { poked = Date.now(); counts(); } });
 wall(); title(); bulbs(true); if (!still) { let on = true; setInterval(() => { if (!document.hidden) bulbs((on = !on)); }, 700); }
-addEventListener('resize', title); counts();
+addEventListener('resize', title); counts(); morning();

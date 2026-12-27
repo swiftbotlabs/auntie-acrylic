@@ -35,6 +35,10 @@ Then she goes back to sleep.
 
 *This is sample data: we made up the givers and the presents. We started both runs by hand on 26 December 2026. In the first she read the folders, downloaded the two lists, wrote five notes and knitted five sweaters, in 17 uploads together with her ledger and her list. Then we wrote "yes" next to Uncle Ted. In the second run she downloaded the ledger again, wrote nothing twice, and took him off the list.*
 
+**On the page**, under "What she filed in Box": a copy of her last round, with its time, the note, the sweater and who is still waiting. It is sample data. For this demo she has a list of made-up presents and does one in each round, so there is something new every morning. The page says when a round was started by hand, is not from today, or failed.
+
+The two rooms cannot reach each other, and that stays so: `deploy/carry.mjs` runs outside, once a day, and carries the copy over. It has no ids and no links in it, and it exists only when `showSample` is switched on. Leave that off when your own family is in Box.
+
 ## How she stays honest
 
 | Who | Does what |

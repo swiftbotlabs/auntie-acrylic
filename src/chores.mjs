@@ -1,10 +1,10 @@
 // The private side: once a day the Sprite wakes up and runs this. Nobody on the internet can start it, and it has no web address.
 // Box folder "Auntie Acrylic": Inbox (gift lists go in), Notes with one folder per giver (note and sweater come out), Ledger.csv, "Who is waiting.txt".
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { Box, fileName } from './box.mjs'; import { gifts, key, openLedger, closeLedger, waiting } from './ledger.mjs'; import { knit } from './agent.mjs'; import { sweaterPng } from './sweater.mjs'; import { Closed } from './llm.mjs'; import * as budget from './budget.mjs';
+import { Box, fileName } from './box.mjs'; import { gifts, key, openLedger, closeLedger, waiting } from './ledger.mjs'; import { knit } from './agent.mjs'; import { sweaterPng } from './sweater.mjs'; import { Closed } from './llm.mjs'; import * as budget from './budget.mjs'; import { diary } from './morning.mjs';
 export const noteText = (n) => `Dear ${n.dear},\r\n\r\n${n.lines.map((l) => l.text).join('\r\n')}\r\n\r\nEvery word of this is true.\r\n`;
 
-export async function chores({ box, config, now = new Date(), most = 10, log = () => {}, fetcher }) {
+export async function chores({ box, config, now = new Date(), most = 10, log = () => {}, tell = () => {}, fetcher }) {
   const home = await box.folder(0, 'Auntie Acrylic'), inbox = await box.folder(home, 'Inbox'), notes = await box.folder(home, 'Notes'), files = await box.list(home), find = (n) => files.find((f) => f.type === 'file' && f.name === n)?.id || null, today = now.toISOString().slice(0, 10);
   let ledger = find('Ledger.csv'), refused = 0, failed = 0, done = 0, stopped = ''; const rows = openLedger(ledger ? await box.read(ledger, 2000000) : ''), known = new Set(rows.map(key)), todo = [], said = [];
   for (const f of (await box.list(inbox)).filter((e) => e.type === 'file' && /\.(csv|txt)$/i.test(e.name)).slice(0, 20)) {
@@ -22,15 +22,18 @@ export async function chores({ box, config, now = new Date(), most = 10, log = (
       for (let i = 2; there.has(`${what} - note.txt`.toLowerCase()); i++) what = `${base} ${i}`; // Bob gave two mugs
       await box.write(dir, `${what} - note.txt`, noteText(r.note), 'text/plain', null); await box.write(dir, `${what} - sweater.png`, sweaterPng(sweater).png, 'image/png', null);
       await record({ giver: g.giver, present: g.present, written: today, thanked: false }); done++;
+      tell('note', { giver: g.giver, present: g.present, dear: r.note.dear, lines: r.note.lines.map((l) => l.text), files: [`${what} - note.txt`, `${what} - sweater.png`], sweater });
     } catch (e) { if (!e.status) throw e; failed++; log(`one present could not be filed: ${e.status}`); said.push(`${g.giver}: Box would not take the files for ${g.present}. Change the line in the list to try again`); await record({ ...g, written: 'failed', thanked: false }); }
   }
   await box.write(home, 'Who is waiting.txt', waiting(rows, now) + [stopped, ...said].filter(Boolean).map((s) => `\nNote: ${s}.\n`.replace('..', '.')).join(''), 'text/plain', find('Who is waiting.txt'));
+  tell('waiting', rows.filter((r) => !r.thanked && !/^(refused|failed)$/.test(r.written)).map((r) => ({ giver: r.giver, present: r.present, since: r.written })));
   return { done, left: Math.max(0, todo.length - done - refused - failed), waiting: rows.filter((r) => !r.thanked && !/^(refused|failed)$/.test(r.written)).length, refused, failed, stopped: !!stopped };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), config = JSON.parse(fs.readFileSync(process.env.AUNTIE_CONFIG || path.join(root, 'config.json'), 'utf8'));
-  budget.open(process.env.AUNTIE_DATA || path.join(root, 'data')); if (!config.box) { console.error('config.box is missing: the gateway address of your Box connector'); process.exit(2); }
+  const data = process.env.AUNTIE_DATA || path.join(root, 'data'); budget.open(data); if (!config.box) { console.error('config.box is missing: the gateway address of your Box connector'); process.exit(2); }
   // Only counts are printed, so that names never end up in a log.
   const box = new Box(config.box); console.log(`Box through the Sprites connector: ${new URL(config.box).pathname.split('/').slice(1, 4).join('/')}`);
-  chores({ box, config, log: (m) => console.log(m) }).then((r) => console.log(JSON.stringify({ ...r, box: box.count })), (e) => { console.error('chores failed:', e.name, e.status || ''); process.exit(1); });
+  const log = (m) => console.log(m), most = config.presentsPerRound || 10, book = config.showSample ? diary(data, { by: process.env.AUNTIE_BY === 'automation' ? 'herself' : 'hand', perRound: most, log }) : null;
+  chores({ box, config, most, log, tell: book?.tell }).then((r) => { book?.end('done', { left: r.left, stopped: r.stopped, ...box.count }); console.log(JSON.stringify({ ...r, box: box.count })); }, (e) => { book?.end('failed', box.count); console.error('chores failed:', e.name, e.status || ''); process.exit(1); });
 }
