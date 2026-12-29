@@ -11,9 +11,11 @@ header { max-width: 60rem; margin: 0 auto; padding: .5rem 1rem 1.25rem; text-ali
 h1 { margin: 0; line-height: 0; }
 #title { width: min(100%, 52rem); height: auto; }
 .lead { margin: .75rem auto 0; max-width: 40rem; font-size: 1.3rem; line-height: 1.4; background: var(--cream); padding: .8rem 1.1rem; border: 3px dashed var(--pine); }
+.jump { margin: .6rem 0 0; } .jump a { display: inline-block; background: var(--pine); color: #fff; font-weight: 700; padding: .55rem 1rem; }
+#practice { scroll-margin-top: .5rem; }
 main { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
-form, #papers article, #about, #morning { background: var(--cream); border: 3px dashed var(--pine); padding: 1.25rem; }
-form { max-width: 40rem; margin: 0 auto; }
+form:not(#p-form), #papers article, #about, #morning, #practice { background: var(--cream); border: 3px dashed var(--pine); padding: 1.25rem; }
+form { max-width: 40rem; margin: 0 auto; } #p-form { max-width: none; }
 label, legend { display: block; font-weight: 700; font-size: 1.2rem; margin: 0 0 .3rem; padding: 0; }
 legend small { font-weight: 400; font-size: 1rem; }
 input:not([type=checkbox]) { width: 100%; font: inherit; color: inherit; background: #fff; border: 3px solid var(--ink); border-radius: 0; padding: .65rem .75rem; margin-bottom: 1rem; min-height: 3rem; }
@@ -62,7 +64,19 @@ summary { cursor: pointer; font-weight: 700; padding: .5rem 0; min-height: 2.75r
 #caught li { margin-bottom: .75rem; }
 .buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .quiet { background: #fff; }
-#morning { max-width: 60rem; margin: 2.5rem auto 0; }
+#morning, #practice { max-width: 60rem; margin: 2.5rem auto 0; }
+#practice > p { margin: 0 0 1rem; } #practice label small { display: block; font-weight: 400; font-size: 1rem; }
+textarea { display: block; width: 100%; font: inherit; line-height: 1.45; color: inherit; background: #fff; border: 3px solid var(--ink); border-radius: 0; padding: .65rem .75rem; margin-bottom: .75rem; resize: vertical; }
+#p-go { width: 100%; font-size: 1.35rem; background: var(--plum); color: #fff; } #p-go:hover { background: var(--pine); } #p-go:disabled { opacity: .75; cursor: progress; }
+#p-error { color: #a00d20; font-weight: 700; margin: .6rem 0 0; } #p-error:empty { display: none; }
+#p-steps { list-style: none; margin: 1.25rem 0; padding: .75rem 1rem; background: var(--ink); color: #fff; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; height: 15rem; overflow-y: auto; }
+#p-steps b { color: var(--lemon); font-weight: 700; }
+#p-notes { display: grid; gap: 1.25rem; }
+#p-end h3 { margin-top: 1.25rem; }
+#p-waiting { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; background: #fff; border: 2px solid var(--ink); padding: .75rem 1rem; margin: 0; }
+#p-hint { margin: 0 0 .6rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem 0; border-top: 2px dashed var(--pine); } .row span { flex: 1 1 14rem; overflow-wrap: anywhere; }
+.row button { font-size: 1rem; min-height: 2.75rem; padding: .4rem .9rem; border-width: 2px; }
 #morning p { margin: 0 0 1rem; }
 #m-sample { display: inline-block; background: var(--lemon); border: 2px solid var(--ink); padding: .25rem .7rem; font-size: 1rem; }
 #m-notes { display: grid; gap: 1.25rem; }

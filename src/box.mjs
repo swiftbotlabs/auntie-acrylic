@@ -1,10 +1,13 @@
 // Box, through the Sprites connector. The Sprite never holds a Box token: the gateway adds it on the way out.
 // Reading and writing files is all this module can do. It has no delete and no sharing.
 export class Box {
-  constructor(base, fetcher = fetch) { this.base = base.replace(/\/+$/, ''); this.fetcher = fetcher; this.count = { foldersRead: 0, filesDownloaded: 0, filesUploaded: 0 }; }
+  constructor(base, fetcher = fetch, wait = (ms) => new Promise((ok) => setTimeout(ok, ms))) { this.base = base.replace(/\/+$/, ''); this.fetcher = fetcher; this.wait = wait; this.count = { foldersRead: 0, filesDownloaded: 0, filesUploaded: 0 }; }
   async call(path, init = {}, ok = [200, 201]) {
-    const res = await this.fetcher(`${this.base}/${path}`, { ...init, signal: AbortSignal.timeout(20000) });
-    if (!ok.includes(res.status)) { const t = (await res.text().catch(() => '')).slice(0, 200); throw Object.assign(new Error(`Box answered ${res.status} for ${path.split('?')[0]}`), { status: res.status, detail: t }); }
+    // Reading may be asked again after any short fault. A write only when Box said that it did not take it, so that nothing is filed twice.
+    const reads = !init.method; let res; for (let i = 0; ; i++) {
+      try { res = await this.fetcher(`${this.base}/${path}`, { ...init, signal: AbortSignal.timeout(20000) }); } catch (e) { if (!reads || i > 1) throw Object.assign(e, { step: path.split('?')[0].replace(/\/\d+/g, '/n') }); await this.wait(1000 * 4 ** i); continue; }
+      if (i < 2 && (res.status === 429 || res.status === 503 || (reads && res.status >= 500))) { await res.body?.cancel(); await this.wait(1000 * 4 ** i); continue; } break; }
+    if (!ok.includes(res.status)) { const t = (await res.text().catch(() => '')).slice(0, 200); throw Object.assign(new Error(`Box answered ${res.status} for ${path.split('?')[0]}`), { status: res.status, detail: t, step: path.split('?')[0].replace(/\/\d+/g, '/n') }); }
     return res;
   }
   async list(folder) {

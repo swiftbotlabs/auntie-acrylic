@@ -33,6 +33,7 @@ test('one model alone cannot turn a harmless present away, but a rude one stays 
   const say = async (input) => { const log = [], ev = []; const f = models({ writer: () => ({ no: 'No.' }), judge: trusting }), g = models({ writer: writes([]), judge: trusting }); await knit(input, { writers: [...config.writers, { ...config.writers[0], name: 'other' }], checkers: config.checkers, log: (m) => log.push(m), emit: (t) => ev.push(t), fetcher: (() => { let n = 0; return (u, i) => (u.endsWith('writer') && !n++ ? f(u, i) : g(u, i)); })() }); return { ev, log: log.join() }; };
   const a = await say(calendar); assert.deepEqual(a.ev, ['sweater', 'polite', 'note']); assert.match(a.log, /would not write this one/); assert.ok(!/Mia|calendar/.test(a.log));
   assert.deepEqual((await say({ ...calendar, truths: ['He is a stupid bitch'] })).ev, ['no']);
+  for (const [present, truth] of [['a goldfish in a bag', 'He is dead'], ['a candle', 'It smells of wet dog'], ['a jar of pickled eggs', 'They are disgusting']]) assert.deepEqual((await say({ giver: 'Uncle Ted', present, truths: [truth] })).ev, ['sweater', 'polite', 'note'], truth);
 });
 test('the reasons of the second model are only repeated when they quote the sentence', async () => {
   const w = writes([{ fact: 3, fond: 'The calendar made me laugh last year.', plain: 'I laughed.' }]), why = async (extra) => (await run(calendar, { writer: w, judge: (d) => ({ checks: d.pairs.map((p) => ({ n: p.n, extra, ok: false })) }) })).of('note').caught.map((c) => c.why).join('|');

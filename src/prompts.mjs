@@ -18,7 +18,7 @@ Return one JSON object with these keys.
 "emoji": 1 or 2 single emoji that show the present best, main object first.
 "label": the present in 1 to 3 words, at most 16 letters. Use only words that fact 1 uses, and end with the thing itself. No numbers.
 
-If the facts do not describe a present, or are hateful, sexual or about hurting someone, return only {"no": "<Auntie's short, friendly refusal>"}.
+A dead goldfish, a broken, useless or disgusting thing or a joke on a mug is still a present: write about it, that is what you are for. "He is dead" after a goldfish means the goldfish, not the giver. Only if the facts name no thing at all, or are hateful towards people, sexual or about hurting somebody, return only {"no": "<Auntie's short, friendly refusal>"}.
 
 Example. facts: ["1. The present is a tie shaped like a fish.", "2. It came from Uncle Ted.", "3. He wrapped it himself.", "4. I laughed when I saw it."]
 "honest": [{"fact":1,"plain":"Thank you for the tie shaped like a fish.","fond":"Thank you for the fish. I mean the tie. Thank you for both."},{"fact":4,"plain":"I laughed when I saw it.","fond":"I laughed when I saw it, and it looked back at me."},{"fact":3,"plain":"You wrapped it yourself.","fond":"You wrapped it yourself, and a fish is not a square thing to wrap."}]`;

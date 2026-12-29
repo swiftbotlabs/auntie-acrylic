@@ -19,6 +19,8 @@ const HABITS = [
 ];
 const ABUSE = /\b(?:fat|ugly|stupid|idiot|moron|cow|pig|bitch|bastard|slut|whore|cunt|shit\w*|fuck\w*|arse\w*|asshole|dick|cock|kill|die|dead|hate[ds]?|smell[sy]?|stink\w*|stole|steal|loser|disgust\w*)\b/i;
 const NUMBERS = 'two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million dozen half twice'.split(' ');
+/** Insults to people. A dead goldfish or a smelly candle is none. */
+export const insults = (text) => /\b(?:stupid|idiot|moron|bitch|bastard|slut|whore|cunt|shit\w*|fuck\w*|asshole|dick|kill\w*)\b/i.test(text);
 /** Rude, and not a word the visitor used. */
 export const rude = (sentence, known) => { const m = sentence.match(ABUSE); return m && !known.toLowerCase().includes(m[0].toLowerCase()) ? m[0] : ''; };
 const holds = (need, m, fact) => (need ? need.test(fact) : fact.toLowerCase().includes(m.toLowerCase())) && !NOT.test(fact);

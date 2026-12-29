@@ -101,11 +101,40 @@ async function morning() {
   if (m.state === 'off') return; box.hidden = false; if (!m.at) { when.textContent = 'The copy of her last round cannot be read just now. Everything else on this page works without it.'; return; }
   $('m-sample').hidden = false; const words = roundText(m, Date.now()); when.textContent = words.when; $('m-foot').textContent = words.foot;
   const items = m.latest?.items || [], fresh = items.slice(-3).reverse(); if (items.length > 3) $('m-foot').prepend(`${items.length - 3} more notes from that round are not shown. `);
-  $('m-notes').replaceChildren(...fresh.map((n) => { const d = el('div', '', 'filed'), c = document.createElement('canvas'), card = el('div', '', 'card'); card.append(el('p', `Dear ${n.dear},`), ...n.lines.map((l) => el('p', l)), el('p', 'Every word of this is true.')); if (n.sweater) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', `The sweater for ${n.giver}, with ${n.sweater.label} on the front.`); c.width = K.WIDTH; c.height = K.HEIGHT; paintWhenSeen(c, n.sweater); d.append(c); } d.append(card, el('p', `In Box, in the folder Notes / ${n.giver}: ${n.files.join(' and ')}`, 'where')); return d; }));
+  $('m-notes').replaceChildren(...fresh.map((n) => filedCard(n, 'In Box')));
   const w = m.waiting, ul = $('m-waiting').querySelector('ul'); $('m-waiting').hidden = !w.length; const days = (d) => Math.max(0, Math.floor((Date.parse(m.at) - Date.parse(d + 'T00:00:00Z')) / 864e5));
   ul.replaceChildren(...w.slice(0, 3).map((p) => { const n = days(p.since); return el('li', `${p.giver}, for ${p.present} (${n ? `${n} ${n === 1 ? 'day' : 'days'}` : 'new'})`); }), ...(w.length > 3 ? [el('li', `and ${w.length - 3} more`)] : []));
 }
+/** One present as she files it: the sweater, the note, and where both lie. */
+function filedCard(n, box) {
+  const d = el('div', '', 'filed'), c = document.createElement('canvas'), card = el('div', '', 'card'); card.append(el('p', `Dear ${n.dear},`), ...n.lines.map((l) => el('p', l)), el('p', 'Every word of this is true.'));
+  if (n.sweater) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', `The sweater for ${n.giver}, with ${n.sweater.label} on the front.`); c.width = K.WIDTH; c.height = K.HEIGHT; paintWhenSeen(c, n.sweater); d.append(c); }
+  d.append(card, el('p', `${box}, in the folder Notes / ${n.giver}: ${n.files.join(' and ')}`, 'where')); return d;
+}
 function paintWhenSeen(c, s) { const o = new IntersectionObserver((e) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); const p = K.plan({ ...s, yarn }), b = K.paint(p, yarn); K.pompoms(p, yarn, b); K.leds(p, b); K.eyes(p, b); c.getContext('2d').putImageData(new ImageData(b, K.WIDTH, K.HEIGHT), 0, 0); }, { rootMargin: '200px' }); o.observe(c); }
+/* ---- be her owner for a minute: the same chores, but with a box in her memory ---- */
+let turn = 0; const counted = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, DID = { read: 'looked into', folder: 'made the folder', download: 'downloaded', upload: 'uploaded' };
+async function rehearse(order, first) {
+  const id = ++turn, steps = $('p-steps'), mine = () => id === turn, press = [$('p-go'), ...$('p-ledger').querySelectorAll('button')]; $('p-error').textContent = ''; for (const b of press) b.disabled = true;
+  const fail = (t) => { $('p-error').textContent = t; if (first) $('p-out').hidden = true; for (const b of press) b.disabled = false; $('p-error').scrollIntoView({ block: 'center' }); };
+  try {
+    const res = await fetch('/api/practice', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(order) });
+    if (!res.ok) { const e = await res.json().catch(() => ({})); return fail(e.error === 'busy' ? 'She has her hands full. Try again in a minute.' : e.error === 'closed' ? 'She has written enough for today. Come back tomorrow, pet.' : e.error || 'Dropped a stitch. Try again.'); }
+    steps.replaceChildren(); $('p-out').hidden = false; if (first) { $('p-notes').replaceChildren(); $('p-end').hidden = true; } steps.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); let end = null;
+    for await (const e of stream(res)) {
+      if (!mine()) return;
+      if (e.type === 'step') { const what = e.path.slice(1).join(' / '); if (!what || (e.did === 'read' && what !== 'Inbox')) continue; const li = el('li'); li.append(el('b', DID[e.did]), ` ${what}`); steps.append(li); steps.scrollTop = steps.scrollHeight; await wait(first ? 90 : 220); }
+      else if (e.type === 'filed') $('p-notes').append(filedCard(e, 'In the practice box')); else if (e.type === 'round') end = e; else if (e.type === 'closed') return fail('She was cut off. Try again in a minute.');
+    }
+    if (!mine()) return; if (!end) return fail('The line went dead. Try again.');
+    $('p-waiting').textContent = end.waitingText.trim(); const shown = $('p-notes').childElementCount;
+    $('p-ledger').replaceChildren(...end.rows.map((r, i) => { const row = el('div', '', 'row'), sent = r.thanked, odd = /^(refused|failed)$/.test(r.written); row.append(el('span', `${r.giver}, ${r.present}${odd ? ': she would not write this one' : sent ? ': yes' : ''}`)); if (!sent && !odd) { const b = el('button', 'Write yes'); b.type = 'button'; b.setAttribute('aria-label', `Write yes next to ${r.giver}`); b.onclick = () => rehearse({ list: order.list, ledger: end.ledger, yes: i }, false); row.append(b); } return row; }));
+    $('p-hint').hidden = !end.rows.some((r) => !r.thanked && r.written !== 'refused' && r.written !== 'failed');
+    $('p-sum').textContent = [first ? '' : 'She read your yes in the ledger. Nothing was written twice.', `This round: ${counted(end.count.filesDownloaded, 'download')} and ${counted(end.count.filesUploaded, 'upload')}.`, end.stopped ? `Her free models are used up for the moment, so ${shown ? 'the rest was' : 'nothing was'} not written.`.replace('nothing was not', 'nothing was') : '', end.dropped ? `She took the first three presents, ${end.dropped} more had to stay out.` : ''].filter(Boolean).join(' ');
+    $('p-end').hidden = false; $('p-go').disabled = false; if (!first) $('p-waiting').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+  } catch { if (mine()) fail('The line went dead. Try again.'); }
+}
+$('p-form').onsubmit = (e) => { e.preventDefault(); rehearse({ list: $('p-list').value }, true); };
 // Somebody who is still filling in the form should not find her asleep when they press the button.
 let poked = Date.now(); $('form').addEventListener('input', () => { if (Date.now() - poked > 20000) { poked = Date.now(); counts(); } }); $('form').addEventListener('focusin', () => { if (Date.now() - poked > 20000) { poked = Date.now(); counts(); } });
 wall(); title(); bulbs(true); if (!still) { let on = true; setInterval(() => { if (!document.hidden) bulbs((on = !on)); }, 700); }

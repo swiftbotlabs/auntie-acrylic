@@ -24,6 +24,7 @@
 <header>
   <h1><canvas id="title" role="img" aria-label="Auntie Acrylic"></canvas></h1>
   <p class="lead">Tell her about the worst present you got. She writes the thank-you note <b>without one lie in it</b>, and knits the present onto a sweater.</p>
+  <p class="jump"><a href="#practice">Or be her owner for a minute, and watch her do a whole morning's work</a></p>
 </header>
 <main>
   <form id="form" autocomplete="off">
@@ -68,6 +69,28 @@
     <div id="m-notes"></div>
     <div id="m-waiting" hidden><h3>Still waiting for a thank-you</h3><ul></ul></div>
     <p id="m-foot" class="hint"></p>
+  </section>
+
+  <section id="practice">
+    <h2>Be her owner for a minute</h2>
+    <p>This is how her owner uses her: write a list, drop it into Box, and look the next morning. Here she does the round at once, in front of you. It is the same program as every morning, but with <b>a practice box in her memory</b>. She never touches our real Box from here, and your list is gone when you leave.</p>
+    <form id="p-form" autocomplete="off">
+      <label for="p-list">Your list <small>One present per line, then what is true about it. Up to three.</small></label>
+      <textarea id="p-list" rows="7" maxlength="1500" spellcheck="false">Uncle Ted: a goldfish in a bag. He is dead.
+Aunt Gerda: a scarf that is four metres long. She knitted it on the bus.
+My flatmate: a candle that smells of wet dog. Nobody else has one.</textarea>
+      <button id="p-go" type="submit">Drop it into the box</button>
+      <p id="p-error" role="alert"></p>
+    </form>
+    <div id="p-out" hidden>
+      <ol id="p-steps" tabindex="0" aria-label="What she does, step by step"></ol>
+      <div id="p-notes"></div>
+      <div id="p-end" hidden>
+        <h3>Who is waiting.txt</h3><pre id="p-waiting"></pre>
+        <h3>Ledger.csv</h3><p id="p-hint">Sent one of the notes? Write yes next to it, as her owner would. She reads that in her next round.</p><div id="p-ledger"></div>
+        <p id="p-sum" class="hint"></p>
+      </div>
+    </div>
   </section>
 
   <section id="about">

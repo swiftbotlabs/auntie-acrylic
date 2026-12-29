@@ -1,5 +1,5 @@
 // The loop: draft, pull the lies out, check every sentence that is left, give up on the ones that cannot be proved.
-import { WRITER, CHECKER } from './prompts.mjs'; import { Closed, first } from './llm.mjs'; import { clean, facts, greeting, addresses, habit, flips, intrudes, label as name, newWords, receipt, remarks, same, rude, supported, tidy, touches, toYou } from './honest.mjs'; import { chartFor, fits } from './sweater.mjs';
+import { WRITER, CHECKER } from './prompts.mjs'; import { Closed, first } from './llm.mjs'; import { clean, facts, greeting, addresses, habit, flips, insults, intrudes, label as name, newWords, receipt, remarks, same, rude, supported, tidy, touches, toYou } from './honest.mjs'; import { chartFor, fits } from './sweater.mjs';
 const NO = 'She would rather not knit that one, pet. Tell her about another present.'; // by hand: nothing a model says goes out unchecked
 const refuses = (out) => !!out.no && !arr(out.honest, 1).length;
 const arr = (x, n) => (Array.isArray(x) ? x.slice(0, n) : []);
@@ -29,9 +29,9 @@ const thePresent = (p) => p.replace(/^(?:a|an|some|the)\s+/i, 'the '); // "half 
 export async function knit(input, { writers, checkers, emit = () => {}, log, fetcher, signal }) {
   const all = facts(input), opts = { log, fetcher, signal };
   const data = { facts: all.map((f, i) => `${i + 1}. ${f}`) }; let { out, by } = await first(writers, WRITER, data, opts);
-  if (refuses(out)) { // now and then a model says no to a harmless present, so a second one is asked, unless there is a rude word in it
+  if (refuses(out)) { // now and then a model says no to a harmless present, so a second one is asked, unless there is an insult in it
     log?.(`${by}: would not write this one`);
-    if (!rude(all.join(' '), '')) try { const other = await first(writers, WRITER, data, { ...opts, not: by }); if (refuses(other.out)) log?.(`${other.by}: would not write it either`); else ({ out, by } = other); } catch (e) { if (!(e instanceof Closed)) throw e; }
+    if (!insults(all.join(' '))) try { const other = await first(writers, WRITER, data, { ...opts, not: by }); if (refuses(other.out)) log?.(`${other.by}: would not write it either`); else ({ out, by } = other); } catch (e) { if (!(e instanceof Closed)) throw e; }
   }
   if (refuses(out)) { emit('no', { text: NO }); return { no: true }; }
   const label = name(out.label, input.present, fits), art = chartFor(out.emoji);

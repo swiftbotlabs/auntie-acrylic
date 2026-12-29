@@ -29,11 +29,13 @@ She is a personal agent that lives on [Fly.io Sprites](https://fly.io/sprites), 
 2. Every morning at 8 the Sprite wakes up, writes the notes, knits the sweaters and files both under `Notes`, in a folder with the giver's name.
 3. `Ledger.csv` lists everything. `Who is waiting.txt` says who still has not been thanked, and for how many days. Write `yes` next to a name when the note is sent, and she stops nagging.
 
-Then she goes back to sleep.
+Then she goes back to sleep. When Box has a bad moment she tries again, up to four times in a round. (On 29 December a single error 500 had cost her the whole morning. It no longer does.) What is already filed stands in the ledger, so nothing is written twice.
 
 ![Four screenshots from Box: two gift lists in the Inbox, a folder for each of five givers, Cousin Mia's folder with a sweater and a note, and the list of the four who still have to be thanked](docs/box.jpg)
 
 *This is sample data: we made up the givers and the presents. We started both runs by hand on 26 December 2026. In the first she read the folders, downloaded the two lists, wrote five notes and knitted five sweaters, in 17 uploads together with her ledger and her list. Then we wrote "yes" next to Uncle Ted. In the second run she downloaded the ledger again, wrote nothing twice, and took him off the list.*
+
+**Try the Box part yourself**, under ["Be her owner for a minute"](https://auntie-acrylic-b74ss.sprites.app/#practice): write a list, drop it in, and watch her download it, write the notes, knit the sweaters and upload everything. Then write `yes` next to a name in the ledger and she does the next round. It is the same `src/chores.mjs` that runs every morning, but with a practice box in memory (`src/practice.mjs`) in place of the real one. The page cannot reach Box, and your list is not kept.
 
 **On the page**, under "What she filed in Box": a copy of her last round, with its time, the note, the sweater and who is still waiting. It is sample data. For this demo she has a list of made-up presents and does one in each round, so there is something new every morning. The page says when a round was started by hand, is not from today, or failed.
 
