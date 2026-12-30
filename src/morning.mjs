@@ -5,7 +5,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { clean } from '.
 const MOST = 40000, FILE = 'morning.json', list = (x, n) => (Array.isArray(x) ? x.slice(0, n) : []), count = (x) => (Number.isInteger(x) && x >= 0 && x < 100000 ? x : 0), one = (x, ...of) => (of.includes(x) ? x : null);
 const text = (x, n) => (typeof x === 'string' ? clean(x, n) : ''), when = (x) => (typeof x === 'string' && /^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(x) && !Number.isNaN(Date.parse(x)) ? x : null);
 function sweater(s) { const chart = list(s?.chart, 24); return chart.length && chart.every((r) => typeof r === 'string' && /^[a-z.]{1,26}$/.test(r) && r.length === chart[0].length) ? { chart, label: text(s.label, 60), seed: text(s.seed, 300) } : null; }
-const item = (i) => ({ giver: text(i?.giver, 40), present: text(i?.present, 140), dear: text(i?.dear, 40), lines: list(i?.lines, 5).map((l) => text(l, 200)).filter(Boolean), files: list(i?.files, 2).map((f) => text(f, 80)).filter(Boolean), sweater: sweater(i?.sweater) });
+const item = (i) => ({ giver: text(i?.giver, 40), present: text(i?.present, 140), dear: text(i?.dear, 40), lines: list(i?.lines, 5).map((l) => text(l, 200)).filter(Boolean), files: list(i?.files, 3).map((f) => text(f, 80)).filter(Boolean), sweater: sweater(i?.sweater) });
 /** Known fields only, cut to length. Null when it is not a record. */
 export function tidyRecord(d) {
   const state = one(d?.state, 'running', 'done', 'failed'), at = when(d?.at), by = one(d?.by, 'herself', 'hand'); if (!state || !at || !by) return null;

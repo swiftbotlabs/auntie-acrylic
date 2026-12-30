@@ -25,6 +25,6 @@ export function household(address) {
   return [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right].slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':');
 }
 const id = (address) => crypto.createHash('sha256').update(salt).update(household(address) || 'unknown').digest('base64').slice(0, 16), recent = (k) => (seen.get(k) || []).filter((t) => Date.now() - t < 3600000);
-export const welcome = (address, perHour = 8) => recent(id(address)).length < perHour;
+export const welcome = (address, perHour = 8, what = '') => recent(what + id(address)).length < perHour;
 /** Counts a note for this visitor. Called when the work starts, so that a refusal costs nothing. */
-export function served(address) { const k = id(address), v = recent(k); v.push(Date.now()); seen.delete(k); seen.set(k, v); if (seen.size > 5000) seen.delete(seen.keys().next().value); }
+export function served(address, what = '') { const k = what + id(address), v = recent(k); v.push(Date.now()); seen.delete(k); seen.set(k, v); if (seen.size > 5000) seen.delete(seen.keys().next().value); }

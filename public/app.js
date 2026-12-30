@@ -51,10 +51,25 @@ function castOn(id) { const x = sw.getContext('2d'); ex.getContext('2d').clearRe
 /* ---- the notes ---- */
 async function politely(lines, id) { const ul = $('polite').querySelector('ul'); ul.replaceChildren(); $('polite').hidden = !lines.length; const li = lines.map((l) => { const i = el('li'); i.append(el('s', l.text), el('b', l.why)); ul.append(i); return i; }); for (const i of li) { await wait(480); if (id !== run) return; i.classList.add('out'); } }
 function honestly(d) {
-  $('dear').textContent = `Dear ${d.dear},`; const box = $('lines'); box.replaceChildren();
+  hush(); hearing($('hear'), d); $('dear').textContent = `Dear ${d.dear},`; const box = $('lines'); box.replaceChildren();
   for (const l of d.lines) { const b = el('button', l.text); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.append(el('span', `You told her: ${l.proof}`)); b.onclick = () => b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true')); box.append(b); }
   const c = $('caught'); c.hidden = !d.caught.length; if (d.caught.length) { c.open = false; c.querySelector('summary').textContent = `${d.caught.length} more ${d.caught.length === 1 ? 'sentence' : 'sentences'} she wrote herself and pulled out again`; c.querySelector('ul').replaceChildren(...d.caught.map((k) => { const i = el('li', k.text); i.append(el('b', k.why[0].toUpperCase() + k.why.slice(1))); return i; })); }
   $('note').hidden = false;
+}
+/* ---- she reads it aloud, exactly as it stands there ---- */
+let playing = null; const HEAR = 'Hear her read it'; function hush() { if (!playing) return; playing.audio.pause(); playing.button.textContent = HEAR; playing = null; }
+/** Gives a button its note. The sound is fetched on the first press and kept until the page is closed. */
+function hearing(b, d) {
+  b.hidden = !d.seal; b.textContent = HEAR; b.disabled = false; let audio = null;
+  b.onclick = async () => {
+    if (playing?.button === b) return hush(); hush();
+    if (!audio) {
+      b.disabled = true; b.textContent = 'She clears her throat'; const sorry = (t) => { b.textContent = t; setTimeout(() => { if (b.textContent === t) b.textContent = HEAR; }, 5000); };
+      try { const r = await fetch('/api/say', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dear: d.dear, lines: d.lines.map((l) => l.text ?? l), seal: d.seal }) }); if (!r.ok) return sorry((await r.json().catch(() => ({}))).error || 'She has lost her voice just now'); audio = new Audio(URL.createObjectURL(await r.blob())); audio.onended = hush; }
+      catch { return sorry('She has lost her voice just now'); } finally { b.disabled = false; }
+    }
+    audio.currentTime = 0; try { await audio.play(); playing = { audio, button: b }; b.textContent = 'Stop her'; } catch { b.textContent = 'Press once more to hear her'; } // some phones want a fresh tap for sound
+  };
 }
 const text = (d) => `Dear ${d.dear},\n\n${d.lines.map((l) => l.text).join('\n')}\n\nEvery word of this is true.`;
 
@@ -83,7 +98,7 @@ $('truths').append(...TRUE.map((t) => chip(t)));
 $('form').onsubmit = (e) => { e.preventDefault(); const t = [...$('truths').querySelectorAll(':checked')].map((i) => i.value); if ($('own').value.trim()) t.unshift($('own').value.trim()); start({ present: $('present').value, giver: $('giver').value, truths: t.slice(0, 4) }); };
 $('borrow').append(...BORROW.map((b) => { const k = el('button', b.say); k.type = 'button'; k.onclick = () => { $('present').value = b.present; $('giver').value = b.giver; $('own').value = ''; $('truths').replaceChildren(...[...new Set([...b.truths, ...TRUE])].map((t) => chip(t, b.truths.includes(t)))); start(b); }; return k; }));
 $('copy').onclick = async () => { if (!current?.note) return; try { await navigator.clipboard.writeText(text(current.note)); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Select and copy it by hand'; } setTimeout(() => ($('copy').textContent = 'Copy the note'), 2500); };
-$('again').onclick = () => { run++; $('result').hidden = true; $('go').disabled = false; $('go').textContent = 'Knit it'; $('present').value = ''; $('own').value = ''; $('present').focus(); };
+$('again').onclick = () => { hush(); run++; $('result').hidden = true; $('go').disabled = false; $('go').textContent = 'Knit it'; $('present').value = ''; $('own').value = ''; $('present').focus(); };
 $('save').onclick = async () => {
   if (!current?.off) return; const { p, off } = current.off, n = current.note, W = 1200, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; const lines = []; x.font = '44px Hand';
   for (const s of [`Dear ${n.dear},`, ...n.lines.map((l) => l.text), 'Every word of this is true.']) { let l = ''; for (const w of s.split(' ')) { if (l && x.measureText(l + ' ' + w).width > W - 220) { lines.push(l); l = w; } else l = l ? l + ' ' + w : w; } lines.push(l, null); }
@@ -93,7 +108,7 @@ $('save').onclick = async () => {
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'thank-you.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
-async function counts() { try { shelf = await (await fetch('/api/shelf')).json(); const { notes = 0, lies = 0 } = shelf.totals; if (shelf.code) { $('code').href = shelf.code; $('code').hidden = false; } if (notes) $('counts').textContent = `${notes} ${notes === 1 ? 'note' : 'notes'} written, ${lies} lies pulled out`; } catch { /* the page works without it */ } }
+async function counts() { try { shelf = await (await fetch('/api/shelf')).json(); const { notes = 0, lies = 0 } = shelf.totals; $('spoken').hidden = !shelf.voice; if (shelf.code) { $('code').href = shelf.code; $('code').hidden = false; } if (notes) $('counts').textContent = `${notes} ${notes === 1 ? 'note' : 'notes'} written, ${lies} lies pulled out`; } catch { /* the page works without it */ } }
 
 /* ---- her last round in Box: a saved copy, read-only. This page has no way to reach Box. ---- */
 async function morning() {
@@ -109,7 +124,8 @@ async function morning() {
 function filedCard(n, box) {
   const d = el('div', '', 'filed'), c = document.createElement('canvas'), card = el('div', '', 'card'); card.append(el('p', `Dear ${n.dear},`), ...n.lines.map((l) => el('p', l)), el('p', 'Every word of this is true.'));
   if (n.sweater) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', `The sweater for ${n.giver}, with ${n.sweater.label} on the front.`); c.width = K.WIDTH; c.height = K.HEIGHT; paintWhenSeen(c, n.sweater); d.append(c); }
-  d.append(card, el('p', `${box}, in the folder Notes / ${n.giver}: ${n.files.join(' and ')}`, 'where')); return d;
+  if (n.seal) { const b = el('button'); b.type = 'button'; hearing(b, n); card.append(b); }
+  d.append(card, el('p', `${box}, in the folder Notes / ${n.giver}: ${n.files.join(', ')}`, 'where')); return d;
 }
 function paintWhenSeen(c, s) { const o = new IntersectionObserver((e) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); const p = K.plan({ ...s, yarn }), b = K.paint(p, yarn); K.pompoms(p, yarn, b); K.leds(p, b); K.eyes(p, b); c.getContext('2d').putImageData(new ImageData(b, K.WIDTH, K.HEIGHT), 0, 0); }, { rootMargin: '200px' }); o.observe(c); }
 /* ---- be her owner for a minute: the same chores, but with a box in her memory ---- */
