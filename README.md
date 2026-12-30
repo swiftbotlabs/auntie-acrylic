@@ -22,11 +22,12 @@ She is a personal agent that lives on [Fly.io Sprites](https://fly.io/sprites), 
 2. She writes the note people usually send, and pulls out every sentence you gave her no reason for.
 3. She writes the honest one. Tap a sentence to see which of your facts it stands on. Her own jokes get pulled out too, when they claim something you did not say.
 4. She knits the present onto a sweater, stitch by stitch, with the worst colours in the box.
+5. Press "Hear her read it" and she reads the note aloud, through the [Deepgram](https://deepgram.com) connector. She reads exactly what stands there, so the voice cannot add a lie. Each note carries a seal from the server, and she refuses to read anything she did not write.
 
 **In the back room**, for her owner, through [Box](https://www.box.com):
 
 1. Drop a gift list into the Box folder `Auntie Acrylic/Inbox`: a `gifts.csv` (`Giver,Present,True,True`) or a text file with lines like `Aunt Carol: a singing fish. It made me laugh.` Lines that start with # are skipped.
-2. Every morning at 8 the Sprite wakes up, writes the notes, knits the sweaters and files both under `Notes`, in a folder with the giver's name.
+2. Every morning at 8 the Sprite wakes up, writes the notes, knits the sweaters, reads each note onto an MP3 and files all three under `Notes`, in a folder with the giver's name.
 3. `Ledger.csv` lists everything. `Who is waiting.txt` says who still has not been thanked, and for how many days. Write `yes` next to a name when the note is sent, and she stops nagging.
 
 Then she goes back to sleep. When Box has a bad moment she tries again, up to four times in a round. (On 29 December a single error 500 had cost her the whole morning. It no longer does.) What is already filed stands in the ledger, so nothing is written twice.
@@ -35,7 +36,7 @@ Then she goes back to sleep. When Box has a bad moment she tries again, up to fo
 
 *This is sample data: we made up the givers and the presents. We started both runs by hand on 26 December 2026. In the first she read the folders, downloaded the two lists, wrote five notes and knitted five sweaters, in 17 uploads together with her ledger and her list. Then we wrote "yes" next to Uncle Ted. In the second run she downloaded the ledger again, wrote nothing twice, and took him off the list.*
 
-**Try the Box part yourself**, under ["Be her owner for a minute"](https://auntie-acrylic-b74ss.sprites.app/#practice): write a list, drop it in, and watch her download it, write the notes, knit the sweaters and upload everything. Then write `yes` next to a name in the ledger and she does the next round. It is the same `src/chores.mjs` that runs every morning, but with a practice box in memory (`src/practice.mjs`) in place of the real one. The page cannot reach Box, and your list is not kept.
+**Try the Box part yourself**, under ["Be her owner for a minute"](https://auntie-acrylic-b74ss.sprites.app/#practice): write a list, drop it in, and watch her download it, write the notes, knit the sweaters and upload everything. Then write `yes` next to a name in the ledger and she does the next round. It is the same `src/chores.mjs` that runs every morning, but with a practice box in memory (`src/practice.mjs`) in place of the real one, and without the recording. The page cannot reach Box, and your list is not kept.
 
 **On the page**, under "What she filed in Box": a copy of her last round, with its time, the note, the sweater and who is still waiting. It is sample data. For this demo she has a list of made-up presents and does one in each round, so there is something new every morning. The page says when a round was started by hand, is not from today, or failed.
 
@@ -90,8 +91,9 @@ On your own Sprites:
 
 1. In the Fly.io dashboard add a **Custom API** connector for a model API that speaks the OpenAI format (we use Groq, `https://api.groq.com/openai/v1`), for Sprites whose name starts with `auntie-acrylic`.
 2. Add the **Box** connector, only for `auntie-acrylic-home`. A free Box developer account is enough.
-3. Copy `deploy/settings.example.json` to `deploy/settings.json` and fill in the two connection ids.
-4. `SPRITES_TOKEN=... node deploy/deploy.mjs deploy/settings.json --public`
+3. If she should read aloud, add the **Deepgram** connector for Sprites whose name starts with `auntie-acrylic`. Without it, leave `voice` out of the settings: the button disappears and the rest stays as it is.
+4. Copy `deploy/settings.example.json` to `deploy/settings.json` and fill in the connection ids.
+5. `SPRITES_TOKEN=... node deploy/deploy.mjs deploy/settings.json --public`
 
 She takes a few seconds to wake after a long quiet time. `node deploy/awake.mjs deploy/settings.json --apply` measures what being awake costs, and keeps her always on only if that fits the spend limits.
 
