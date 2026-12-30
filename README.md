@@ -55,20 +55,20 @@ The two rooms cannot reach each other, and that stays so: `deploy/carry.mjs` run
 
 She can only check a note against what you told her, not whether what you told her is so.
 
-No model draws the sweater. `public/knit.js` turns an emoji and a label into 5,272 stitches, always the same for the same present, in the browser and on the Sprite. A model may suggest the label, but code only knits it when it names the present in your own words. We learned that on 26 December, too: the note was checked and the label was not, and "a calendar for last year" came back as "2022 CALENDAR". Nobody had told her a year. Now everything a model returns goes through code before anybody sees it, and refusals are written by hand.
+No model draws the sweater. `public/knit.js` turns an emoji and a label into 5,272 stitches, always the same for the same emoji and label, in the browser and on the Sprite. A model may suggest the label, but code only knits it when it names the present in your own words. We learned that on 26 December, too: the note was checked and the label was not, and "a calendar for last year" came back as "2022 CALENDAR". Nobody had told her a year. Now everything a model returns goes through code before anybody sees it, and refusals are written by hand.
 
 One thing is still left to a model: which of the 1,090 pictures suits your present. It can pick an odd one, but never one with a date on it.
 
 ## Two Sprites and no keys
 
-- **Front room**: the public page. It cannot reach the internet, only the model connectors. It has no Box.
+- **Front room**: the public page. It cannot reach the internet, only the connectors for the models and for her voice. It has no Box.
 - **Back room**: the chores, with the Box connector. It has no public address.
 - The API keys stay in Fly's [connectors](https://docs.fly.io/sprites/sprites-2/connectors.md). There is none on either Sprite, in the code or in a setting.
 - Both have a [spend limit](https://docs.fly.io/sprites/sprites-2/spend-limits.md) and fall asleep after 30 seconds without a visitor.
 
 More in [SECURITY.md](SECURITY.md).
 
-## What a visitor wrote
+## What visitors wrote
 
 thisyearnofear tested her on the Fly.io forum with a real present, "a half-scented candle, clearly regifted" from a sister-in-law:
 
@@ -77,6 +77,8 @@ thisyearnofear tested her on the Fly.io forum with a real present, "a half-scent
 > Most products would hide the scaffolding. Here the scaffolding is the product.
 
 [The whole post](https://community.fly.io/t/29428/2), 27 December 2026. They make [Doorknock](https://community.fly.io/t/29426), meeting notes that can't invent decisions, and we had tested theirs the day before.
+
+Jason tried her too, [posted his card](https://community.fly.io/t/29428/4) and wrote: "This was a fun project to explore and well done!"
 
 ## Run it
 
