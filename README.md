@@ -14,6 +14,14 @@ Tell Auntie Acrylic about the worst present you got. She writes the thank-you no
 
 She is a personal agent that lives on [Fly.io Sprites](https://fly.io/sprites), built for Fly.io Hack-mas 2026 (first commit 26 December 2026).
 
+## How she uses Box
+
+- **Reads:** every morning at 08:00 UTC she looks into her Box folder and downloads the gift lists and her ledger, through the Sprites connector.
+- **Files:** for each new present she uploads a note, a sweater and a recording, and a list of who is still waiting for a thank-you.
+- **Listens:** write `yes` next to a name in the ledger, and she stops nagging.
+
+[All her rounds, with the times that Box keeps](docs/ROUNDS.md), [pictures from Box](#what-she-does), or [do a round with her yourself](https://auntie-acrylic-b74ss.sprites.app/#practice).
+
 ## What she does
 
 **In the front room**, for anybody, without an account:
