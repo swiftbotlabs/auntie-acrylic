@@ -39,3 +39,9 @@ test('the reasons of the second model are only repeated when they quote the sent
   const w = writes([{ fact: 3, fond: 'The calendar made me laugh last year.', plain: 'I laughed.' }]), why = async (extra) => (await run(calendar, { writer: w, judge: (d) => ({ checks: d.pairs.map((p) => ({ n: p.n, extra, ok: false })) }) })).of('note').caught.map((c) => c.why).join('|');
   assert.match(await why('last year'), /did not believe "last year"/); assert.ok(!/thief/.test(await why('Mia is a thief')));
 });
+test('she does not say things twice', async () => {
+  const eggs = { giver: 'Rosa', present: 'a jar of pickled eggs', truths: ['There are eleven of them'] };
+  for (const twice of ['Thank you for the jar of pickled eggs, the jar of pickled eggs.', 'Thank you for the the jar of pickled eggs.']) { const { of } = await run(eggs, { writer: writes([{ fact: 1, fond: twice, plain: twice }]) }); assert.ok(!of('note').lines.some((l) => l.text === twice), twice); assert.ok(of('note').lines.some((l) => l.text === 'Thank you for the jar of pickled eggs.')); }
+  const { of } = await run({ giver: 'Bo', present: 'a mug', truths: ['It is a mug on a mug on a mug'] }, { writer: writes([]) }); assert.ok(of('note').lines.some((l) => l.text === 'It is a mug on a mug on a mug.'), 'the words of the visitor stay');
+});
+test('the wall shows real sweaters, and its points are the ones the yarn gets', async () => { const { plan } = await import('../public/knit.js'), { yarn } = await import('../src/sweater.mjs'), w = JSON.parse(fs.readFileSync(new URL('../public/wall.json', import.meta.url))); assert.equal(w.sweaters.length, 6); for (const s of w.sweaters) assert.equal(plan({ ...s, yarn }).ugliness, s.ugliness, s.label); });

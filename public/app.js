@@ -127,6 +127,9 @@ function filedCard(n, box) {
   if (n.seal) { const b = el('button'); b.type = 'button'; hearing(b, n); card.append(b); }
   d.append(card, el('p', `${box}, in the folder Notes / ${n.giver}: ${n.files.join(', ')}`, 'where')); return d;
 }
+async function wallOfShame() {
+  try { const w = await (await fetch('/wall.json')).json(); $('w-all').replaceChildren(...w.sweaters.map((s) => { const f = el('figure'), c = document.createElement('canvas'); c.width = K.WIDTH; c.height = K.HEIGHT; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `A horrible sweater: ${s.label}`); paintWhenSeen(c, s); f.append(c, el('figcaption', `${s.label[0].toUpperCase() + s.label.slice(1)}: ${s.ugliness}`)); return f; })); } catch { $('wall').hidden = true; }
+}
 function paintWhenSeen(c, s) { const o = new IntersectionObserver((e) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); const p = K.plan({ ...s, yarn }), b = K.paint(p, yarn); K.pompoms(p, yarn, b); K.leds(p, b); K.eyes(p, b); c.getContext('2d').putImageData(new ImageData(b, K.WIDTH, K.HEIGHT), 0, 0); }, { rootMargin: '200px' }); o.observe(c); }
 /* ---- be her owner for a minute: the same chores, but with a box in her memory ---- */
 let turn = 0; const counted = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, DID = { read: 'looked into', folder: 'made the folder', download: 'downloaded', upload: 'uploaded' };
@@ -154,4 +157,4 @@ $('p-form').onsubmit = (e) => { e.preventDefault(); rehearse({ list: $('p-list')
 // Somebody who is still filling in the form should not find her asleep when they press the button.
 let poked = Date.now(); $('form').addEventListener('input', () => { if (Date.now() - poked > 20000) { poked = Date.now(); counts(); } }); $('form').addEventListener('focusin', () => { if (Date.now() - poked > 20000) { poked = Date.now(); counts(); } });
 wall(); title(); bulbs(true); if (!still) { let on = true; setInterval(() => { if (!document.hidden) bulbs((on = !on)); }, 700); }
-addEventListener('resize', title); counts(); morning();
+addEventListener('resize', title); counts(); morning(); wallOfShame();

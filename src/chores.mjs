@@ -43,6 +43,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const data = process.env.AUNTIE_DATA || path.join(root, 'data'); budget.open(data); if (!config.box) { console.error('config.box is missing: the gateway address of your Box connector'); process.exit(2); }
   // Only counts are printed, so that names never end up in a log.
   const box = new Box(config.box); console.log(`Box through the Sprites connector: ${new URL(config.box).pathname.split('/').slice(1, 4).join('/')}`);
-  const log = (m) => console.log(m), most = config.presentsPerRound || 10, book = config.showSample ? diary(data, { by: process.env.AUNTIE_BY === 'automation' ? 'herself' : 'hand', perRound: most, log }) : null;
-  round({ box, config, most, book, log, aloud: config.voice?.url ? (note) => speak(script(note), config.voice) : null }).then((r) => console.log(JSON.stringify({ ...r, box: box.count })), (e) => { console.error('chores failed:', e.name, e.status || ''); process.exit(1); });
+  const began = new Date().toISOString(), log = (m) => console.log(m), most = config.presentsPerRound || 10, book = config.showSample ? diary(data, { by: process.env.AUNTIE_BY === 'automation' ? 'herself' : 'hand', perRound: most, log }) : null;
+  round({ box, config, most, book, log, aloud: config.voice?.url ? (note) => speak(script(note), config.voice) : null }).then((r) => console.log(JSON.stringify({ at: began, by: process.env.AUNTIE_BY === 'automation' ? 'herself' : 'hand', ...r, box: box.count })), (e) => { console.error('chores failed:', began, e.name, e.status || ''); process.exit(1); });
 }

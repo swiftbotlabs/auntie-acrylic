@@ -86,6 +86,8 @@ export function stem(word) {
 export function newWords(sentence, ...known) { const has = new Set(known.flatMap(tokens).map(stem)); return [...new Set(tokens(sentence).filter((w) => !GRAMMAR.has(w) && !has.has(stem(w))))]; }
 /** "No" must stay "no": a sentence and its fact agree on whether something is denied. */
 export const flips = (sentence, fact) => NOT.test(sentence) !== NOT.test(fact);
+/** "the jar of eggs, the jar of eggs": true, but nobody writes like that. */
+export const stutters = (sentence) => { const w = words(sentence); for (let i = 0; i + 6 <= w.length; i++) for (let j = i + 3; j + 3 <= w.length; j++) if (w[i] === w[j] && w[i + 1] === w[j + 1] && w[i + 2] === w[j + 2]) return true; return /\b(\p{L}{2,}) \1\b/iu.test(sentence); };
 /** The writer may only appear in a sentence when the writer is in the fact: "You drove" must not become "I drove". */
 const ME = /\b(?:i|me|my|mine|myself|i(?:'|’)\w+)\b/i;
 export const intrudes = (sentence, fact) => ME.test(sentence) && !ME.test(fact);

@@ -1,5 +1,5 @@
 // The loop: draft, pull the lies out, check every sentence that is left, give up on the ones that cannot be proved.
-import { WRITER, CHECKER } from './prompts.mjs'; import { Closed, first } from './llm.mjs'; import { clean, facts, greeting, addresses, habit, flips, insults, intrudes, label as name, newWords, receipt, remarks, same, rude, supported, tidy, touches, toYou } from './honest.mjs'; import { chartFor, fits } from './sweater.mjs';
+import { WRITER, CHECKER } from './prompts.mjs'; import { Closed, first } from './llm.mjs'; import { clean, facts, greeting, addresses, habit, flips, insults, intrudes, label as name, newWords, receipt, remarks, same, rude, stutters, supported, tidy, touches, toYou } from './honest.mjs'; import { chartFor, fits } from './sweater.mjs';
 const NO = 'She would rather not knit that one, pet. Tell her about another present.'; // by hand: nothing a model says goes out unchecked
 const refuses = (out) => !!out.no && !arr(out.honest, 1).length;
 const arr = (x, n) => (Array.isArray(x) ? x.slice(0, n) : []);
@@ -10,7 +10,7 @@ export async function verify(items, all, { checkers, not, giver = '', ...opts })
   for (const it of arr(items, 14)) {
     const text = tidy(toYou(clean(it?.text, 200))), n = receipt(it, all); if (!text) continue;
     const fresh = n ? newWords(text, all[n - 1], all[0]) : [];
-    const why = !n ? 'no fact was given for it' : habit(text, all[n - 1], all[0]) || (n > 2 && !addresses(text, all[n - 1], giver) ? 'that was about the present, not about the giver' : '') || (fresh.length ? `nobody told her "${fresh.slice(0, 4).join(', ')}"` : '') || (n > 2 && intrudes(text, all[n - 1]) ? 'that was not you' : '') || (flips(text, n === 1 ? all[0] : all[n - 1]) ? 'it turned a yes into a no, or a no into a yes' : '') || (touches(text, all[n - 1]) ? '' : 'it wandered off from what you told me');
+    const why = !n ? 'no fact was given for it' : habit(text, all[n - 1], all[0]) || (n > 2 && !addresses(text, all[n - 1], giver) ? 'that was about the present, not about the giver' : '') || (fresh.length ? `nobody told her "${fresh.slice(0, 4).join(', ')}"` : '') || (n > 2 && intrudes(text, all[n - 1]) ? 'that was not you' : '') || (flips(text, n === 1 ? all[0] : all[n - 1]) ? 'it turned a yes into a no, or a no into a yes' : '') || (touches(text, all[n - 1]) ? '' : 'it wandered off from what you told me') || (stutters(text) && !stutters(all[n - 1]) ? 'she said it twice' : '');
     if (!why && same(text, all[n - 1])) kept.push({ ...it, text, fact: n }); else (why ? pulled : open).push({ ...it, text, fact: n, why });
   }
   if (!open.length) return { kept, pulled, by: null };
